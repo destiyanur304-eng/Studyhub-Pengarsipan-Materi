@@ -5,24 +5,40 @@ session_start();
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../controllers/dashboardController.php';
+require_once __DIR__ . '/../controllers/arsipController.php';
 
 requireRole('mahasiswa');
 
 $controller = new DashboardController($pdo);
+$arsipCtrl = new ArsipController($pdo);
 
-// Mengambil data program studi dan semester mahasiswa
+// Mengambil data program studi dan semester mahasiswa.
 $prodiId = (int) $_SESSION['user']['prodi_id'];
 $semester = (int) $_SESSION['user']['semester'];
 
-// Mengambil statistik dashboard mahasiswa
+// Mengambil statistik dashboard mahasiswa.
 $stats = $controller->getMahasiswaStats($prodiId, $semester);
 
-// Mengambil lima mata kuliah terpopuler sesuai prodi dan semester mahasiswa
+// Mengambil tiga mata kuliah terpopuler.
 $populer = $controller->getMataKuliahTerpopuler(
     $prodiId,
     $semester,
-    5
+    3
 );
+
+// Mengambil profil mahasiswa.
+$profil = $arsipCtrl->profil($_SESSION['user']['id']);
+
+if (!$profil) {
+    die('Data mahasiswa tidak ditemukan.');
+}
+
+$mahasiswaId = (int) $profil['id'];
+
+// Mengambil seluruh materi favorit mahasiswa.
+$favorit = $arsipCtrl->favoritMahasiswa($mahasiswaId, $prodiId);
+
+$jumlahFavorit = count($favorit);
 
 $pageTitle = 'Dashboard Mahasiswa';
 
@@ -47,6 +63,7 @@ require_once __DIR__ . '/../includes/header.php';
             </div>
         </div>
 
+        <!-- Sambutan mahasiswa -->
         <section class="welcome-card">
             <h2>Halo, <?= e($_SESSION['user']['nama']); ?>!</h2>
             <p>
@@ -54,6 +71,7 @@ require_once __DIR__ . '/../includes/header.php';
             </p>
         </section>
 
+        <!-- Statistik dashboard -->
         <section class="stats-container">
 
             <div class="stat-card">
@@ -91,6 +109,7 @@ require_once __DIR__ . '/../includes/header.php';
 
         </section>
 
+        <!-- Pencarian materi -->
         <section class="content-card">
             <h2>Cari Materi</h2>
 
@@ -98,21 +117,40 @@ require_once __DIR__ . '/../includes/header.php';
                 <input
                     type="text"
                     name="keyword"
-                    placeholder="Cari judul materi atau mata kuliah..."
-                >
+                    placeholder="Cari judul materi atau mata kuliah...">
 
                 <button type="submit">Cari</button>
             </form>
         </section>
 
+        <!-- Ringkasan Materi Favorit -->
         <section class="content-card">
+            <h2>Materi Favorit</h2>
+
+            <p class="info-text">
+                Materi perkuliahan yang kamu tandai sebagai favorit.
+            </p>
+
+            <a href="favorit.php" class="btn-primary">
+                Lihat Koleksi &rarr;
+            </a>
+        </section>
+
+        <!-- Mata kuliah terpopuler -->
+        <section class="content-card">
+
             <h2>Mata Kuliah Terpopuler di Prodimu</h2>
+
+            <p class="info-text">
+                Mata kuliah dengan jumlah akses terbanyak pada program studi
+                dan semester kamu.
+            </p>
 
             <?php if (count($populer) > 0): ?>
 
                 <div class="file-list">
 
-                    <?php foreach ($populer as $p): ?>
+                    <?php foreach ($populer as $index => $p): ?>
 
                         <div class="file-row">
 
@@ -121,7 +159,9 @@ require_once __DIR__ . '/../includes/header.php';
                             </div>
 
                             <div class="file-name">
-                                <strong><?= e($p['nama_mk']); ?></strong>
+                                <strong>
+                                    <?= e($p['nama_mk']); ?>
+                                </strong>
 
                                 <small>
                                     Semester <?= (int) $semester; ?>
@@ -141,12 +181,14 @@ require_once __DIR__ . '/../includes/header.php';
             <?php else: ?>
 
                 <p class="info-text">
-                    Belum ada mata kuliah yang tersedia pada semester ini.
+                    Belum ada mata kuliah yang memiliki data akses pada semester ini.
                 </p>
 
             <?php endif; ?>
+
         </section>
 
+        <!-- Informasi StudyHub dan panduan penggunaan -->
         <section class="info-grid">
 
             <div class="content-card">
@@ -170,7 +212,9 @@ require_once __DIR__ . '/../includes/header.php';
                 <h2>Cara Menggunakan</h2>
 
                 <ol class="steps">
-                    <li>Buka menu <strong>Arsip Materi</strong> di sidebar.</li>
+                    <li>
+                        Buka menu <strong>Arsip Materi</strong> di sidebar.
+                    </li>
 
                     <li>
                         Pilih <strong>tahun arsip</strong>, lalu
@@ -198,6 +242,7 @@ require_once __DIR__ . '/../includes/header.php';
 
         </section>
 
+        <!-- Struktur arsip -->
         <section class="content-card">
             <h2>Struktur Arsip</h2>
 

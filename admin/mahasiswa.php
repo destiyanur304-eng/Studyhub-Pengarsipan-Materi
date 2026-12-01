@@ -131,13 +131,13 @@ require_once __DIR__ . '/../includes/header.php';
                        value="<?= e($editData['nama'] ?? ''); ?>"
                        required>
 
-                <label>NIM / NPM</label>
+                <label>NPM</label>
 
                 <input type="text"
-                       name="nim"
-                       placeholder="Masukkan NIM atau NPM"
+                       name="npm"
+                       placeholder="Masukkan NPM"
                        pattern="[0-9]+"
-                       value="<?= e($editData['nim'] ?? ''); ?>"
+                       value="<?= e($editData['npm'] ?? ''); ?>"
                        required>
 
                 <label>Username</label>
@@ -214,7 +214,7 @@ require_once __DIR__ . '/../includes/header.php';
 
         <!-- Tabel Mahasiswa -->
         <section class="content-card"
-                 data-search="Cari nama, NIM, atau program studi...">
+                 data-search="Cari nama, NPM, atau program studi...">
 
             <h2>Daftar Mahasiswa</h2>
 
@@ -226,7 +226,7 @@ require_once __DIR__ . '/../includes/header.php';
                         <tr>
                             <th>No</th>
                             <th>Nama Mahasiswa</th>
-                            <th>NIM / NPM</th>
+                            <th>NPM</th>
                             <th>Username</th>
                             <th>Program Studi</th>
                             <th>Semester</th>
@@ -243,7 +243,7 @@ require_once __DIR__ . '/../includes/header.php';
                             <tr>
                                 <td><?= $index + 1; ?></td>
                                 <td><?= e($m['nama']); ?></td>
-                                <td><?= e($m['nim']); ?></td>
+                                <td><?= e($m['npm']); ?></td>
                                 <td><?= e($m['username']); ?></td>
                                 <td><?= e($m['nama_prodi']); ?></td>
                                 <td><?= e($m['semester']); ?></td>

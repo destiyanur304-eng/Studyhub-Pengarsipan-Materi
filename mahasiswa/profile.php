@@ -14,7 +14,7 @@ $query = $pdo->prepare(
     "SELECT
         mahasiswa.id,
         mahasiswa.nama,
-        mahasiswa.nim,
+        mahasiswa.npm,
         mahasiswa.username,
         mahasiswa.semester,
         mahasiswa.prodi_id,
@@ -72,7 +72,7 @@ require_once __DIR__ . '/../includes/header.php';
 
                     <h2><?= e($data['nama']); ?></h2>
 
-                    <p>NIM <?= e($data['nim']); ?></p>
+                    <p>NPM <?= e($data['npm']); ?></p>
 
                     <div class="profile-badges">
 
@@ -108,11 +108,11 @@ require_once __DIR__ . '/../includes/header.php';
 
                     <div class="profile-item">
                         <span class="profile-label">
-                            NIM
+                            NPM
                         </span>
 
                         <span class="profile-value">
-                            <?= e($data['nim']); ?>
+                            <?= e($data['npm']); ?>
                         </span>
                     </div>
 

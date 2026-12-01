@@ -18,7 +18,7 @@ if (empty($_SESSION['csrf_token'])) {
 $error = '';
 $old = [
     'nama'     => '',
-    'nim'      => '',
+    'npm'      => '',
     'username' => '',
     'prodi_id' => '',
     'semester' => '',
@@ -36,7 +36,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // Ambil input. Role TIDAK diambil dari form (dipaksa mahasiswa di model).
     $data = [
         'nama'     => trim($_POST['nama'] ?? ''),
-        'nim'      => trim($_POST['nim'] ?? ''),
+        'npm'      => trim($_POST['npm'] ?? ''),
         'username' => trim($_POST['username'] ?? ''),
         'password' => $_POST['password'] ?? '',
         'prodi_id' => $_POST['prodi_id'] ?? '',
@@ -51,8 +51,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     // Validasi tambahan khusus registrasi
-    if (!preg_match('/^[0-9]{5,20}$/', $data['nim'])) {
-        $error = 'NIM harus berupa angka (5-20 digit).';
+    if (!preg_match('/^[0-9]{5,20}$/', $data['npm'])) {
+        $error = 'NPM harus berupa angka (5-20 digit).';
 
     } elseif (!preg_match('/^[A-Za-z0-9_.]{4,30}$/', $data['username'])) {
         $error = 'Username 4-30 karakter: huruf, angka, titik, atau garis bawah.';
@@ -62,7 +62,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     } else {
         // Validasi lain (wajib isi, panjang password, prodi, semester,
-        // dan NIM/username unik) ditangani oleh controller
+        // dan NPM/username unik) ditangani oleh controller
         $controller = new MahasiswaController($pdo);
         $hasil = $controller->store($data);
 
@@ -132,15 +132,15 @@ $prodi = $pdo->query(
                 required
             >
 
-            <label for="nim">NIM</label>
+            <label for="npm">NPM</label>
             <input
                 type="text"
-                id="nim"
-                name="nim"
-                placeholder="Masukkan NIM"
+                id="npm"
+                name="npm"
+                placeholder="Masukkan NPM"
                 pattern="[0-9]{5,20}"
-                title="NIM hanya boleh angka (5-20 digit)"
-                value="<?= e($old['nim']); ?>"
+                title="NPM hanya boleh angka (5-20 digit)"
+                value="<?= e($old['npm']); ?>"
                 required
             >
 

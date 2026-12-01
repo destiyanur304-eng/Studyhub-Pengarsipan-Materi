@@ -4,6 +4,7 @@ session_start();
 
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../includes/auth.php';
+require_once __DIR__ . '/../includes/functions.php';
 require_once __DIR__ . '/../controllers/dashboardController.php';
 
 requireRole('admin');
@@ -34,20 +35,24 @@ require_once __DIR__ . '/../includes/header.php';
             </div>
         </div>
 
+        <!-- Sambutan Admin -->
         <section class="welcome-card">
             <h2>Selamat Datang, Admin!</h2>
 
             <p>
-                Kelola data mahasiswa, mata kuliah, dan materi
-                perkuliahan melalui sistem StudyHub.
+                Kelola data mahasiswa, mata kuliah, materi,
+                dan kategori perkuliahan melalui sistem StudyHub.
             </p>
         </section>
 
+        <!-- Statistik Utama -->
         <section class="stats-container">
+
             <div class="stat-card">
                 <div class="stat-icon">
                     <?= icon('users'); ?>
                 </div>
+
                 <div class="stat-info">
                     <h3>Data Mahasiswa</h3>
                     <p><?= e($stats['mahasiswa']); ?></p>
@@ -58,6 +63,7 @@ require_once __DIR__ . '/../includes/header.php';
                 <div class="stat-icon green">
                     <?= icon('book'); ?>
                 </div>
+
                 <div class="stat-info">
                     <h3>Mata Kuliah</h3>
                     <p><?= e($stats['matakuliah']); ?></p>
@@ -68,13 +74,83 @@ require_once __DIR__ . '/../includes/header.php';
                 <div class="stat-icon orange">
                     <?= icon('file'); ?>
                 </div>
+
                 <div class="stat-info">
                     <h3>Materi Perkuliahan</h3>
                     <p><?= e($stats['materi']); ?></p>
                 </div>
             </div>
+
+        </section>
+
+        <!-- Ringkasan Ulasan -->
+        <section class="content-card">
+            <h2>Ulasan Mahasiswa</h2>
+
+            <p class="info-text">
+                Pantau ulasan dan penilaian mahasiswa terhadap
+                materi perkuliahan yang tersedia di StudyHub.
+            </p>
+
+            <div class="stats-container">
+                <div class="stat-card">
+                    <div class="stat-icon orange">
+                        <?= icon('file'); ?>
+                    </div>
+
+                    <div class="stat-info">
+                        <h3>Total Ulasan</h3>
+                        <p><?= e($stats['ulasan']); ?></p>
+                    </div>
+                </div>
+            </div>
+
+            <a href="ulasan.php" class="btn-primary">
+                Lihat dan Kelola Ulasan &rarr;
+            </a>
+        </section>
+
+        <!-- Ringkasan Forum Diskusi -->
+        <section class="content-card">
+            <h2>Forum Diskusi</h2>
+
+            <p class="info-text">
+                Pantau aktivitas diskusi mahasiswa, termasuk
+                postingan dan tanggapan dalam forum.
+            </p>
+
+            <div class="stats-container">
+
+                <div class="stat-card">
+                    <div class="stat-icon green">
+                        <?= icon('chat'); ?>
+                    </div>
+
+                    <div class="stat-info">
+                        <h3>Total Postingan</h3>
+                        <p><?= e($stats['postingan']); ?></p>
+                    </div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-icon orange">
+                        <?= icon('chat'); ?>
+                    </div>
+
+                    <div class="stat-info">
+                        <h3>Total Tanggapan</h3>
+                        <p><?= e($stats['balasan']); ?></p>
+                    </div>
+                </div>
+
+            </div>
+
+            <a href="forum.php" class="btn-primary">
+                Lihat dan Kelola Forum &rarr;
+            </a>
         </section>
 
     </main>
 </div>
+
 <?php require_once __DIR__ . '/../includes/footer.php'; ?>

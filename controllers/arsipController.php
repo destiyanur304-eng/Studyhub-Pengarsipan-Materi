@@ -20,7 +20,7 @@ class ArsipController
             "SELECT
                 mahasiswa.id,
                 mahasiswa.nama,
-                mahasiswa.nim,
+                mahasiswa.npm,
                 mahasiswa.username,
                 mahasiswa.prodi_id,
                 mahasiswa.semester,
@@ -303,5 +303,39 @@ class ArsipController
         }
 
         return null;
+    }
+
+    // Menambahkan materi ke favorit
+    public function tambahFavorit($mahasiswaId, $materiId, $prodiId)
+    {
+        return $this->materi->tambahFavorit(
+            $mahasiswaId,
+            $materiId,
+            $prodiId
+        );
+    }
+
+    // Menghapus materi dari favorit
+    public function hapusFavorit($mahasiswaId, $materiId)
+    {
+        return $this->materi->hapusFavorit(
+            $mahasiswaId,
+            $materiId
+        );
+    }
+
+    // Mengambil ID materi favorit mahasiswa
+    public function idFavorit($mahasiswaId)
+    {
+        return $this->materi->getIdFavorit($mahasiswaId);
+    }
+
+    // Mengambil daftar materi favorit mahasiswa
+    public function favoritMahasiswa($mahasiswaId, $prodiId)
+    {
+        return $this->materi->getFavoritMahasiswa(
+            $mahasiswaId,
+            $prodiId
+        );
     }
 }

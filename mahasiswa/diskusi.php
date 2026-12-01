@@ -36,11 +36,19 @@ $mataKuliahList = $forum->daftarMataKuliah($prodiId);
 
 $pesan = '';
 $berhasil = false;
-$lama = ['kategori' => '', 'judul' => '', 'isi' => '', 'mata_kuliah_id' => ''];
+
+$lama = [
+    'kategori' => '',
+    'judul' => '',
+    'isi' => '',
+    'mata_kuliah_id' => ''
+];
 
 // ID postingan yang sedang dibuka (0 = tampilkan daftar)
 $postinganId = filter_var(getParam('id'), FILTER_VALIDATE_INT);
-$postinganId = ($postinganId !== false && $postinganId > 0) ? $postinganId : 0;
+$postinganId = ($postinganId !== false && $postinganId > 0)
+    ? $postinganId
+    : 0;
 
 /* =========================================
    PROSES FORM (POST)
@@ -50,13 +58,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if (
         !isset($_POST['csrf_token'], $_SESSION['csrf_token']) ||
+        !is_string($_POST['csrf_token']) ||
         !hash_equals($_SESSION['csrf_token'], $_POST['csrf_token'])
     ) {
         die('Permintaan tidak valid.');
     }
 
     $targetId = filter_var($_POST['postingan_id'] ?? null, FILTER_VALIDATE_INT);
-    $targetId = ($targetId !== false && $targetId > 0) ? $targetId : 0;
+    $targetId = ($targetId !== false && $targetId > 0)
+        ? $targetId
+        : 0;
 
     $hasil = null;
     $kembaliKe = '/mahasiswa/diskusi.php';
@@ -70,7 +81,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             redirect('/mahasiswa/diskusi.php?id=' . (int) $hasil['id']);
         }
 
-        // Gagal: tampilkan ulang form dengan isian sebelumnya
         foreach ($lama as $kunci => $nilai) {
             $lama[$kunci] = is_string($_POST[$kunci] ?? null)
                 ? $_POST[$kunci]
@@ -85,6 +95,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $prodiId,
             $_POST['isi'] ?? ''
         );
+
         $kembaliKe .= '?id=' . $targetId . '#balasan';
 
     } elseif (isset($_POST['ubah_status'])) {
@@ -95,11 +106,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $prodiId,
             is_string($_POST['status'] ?? null) ? $_POST['status'] : ''
         );
+
         $kembaliKe .= '?id=' . $targetId;
 
     } elseif (isset($_POST['hapus_postingan'])) {
 
-        $hasil = $forum->hapusPostingan($targetId, $mahasiswaId, $prodiId);
+        $hasil = $forum->hapusPostingan(
+            $targetId,
+            $mahasiswaId,
+            $prodiId
+        );
 
         if (!$hasil['success']) {
             $kembaliKe .= '?id=' . $targetId;
@@ -113,19 +129,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $mahasiswaId,
             $prodiId
         );
+
         $kembaliKe .= '?id=' . $targetId . '#balasan';
     }
 
     if ($hasil !== null && !isset($_POST['buat_postingan'])) {
+
         setFlash(
             $hasil['message'],
             $hasil['success'] ? 'success' : 'error'
         );
+
         redirect($kembaliKe);
     }
 
     if ($hasil !== null) {
-        // Hanya sampai di sini bila pembuatan postingan gagal
         $pesan = $hasil['message'];
         $berhasil = false;
     }
@@ -138,6 +156,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $postingan = null;
 $balasan = [];
 $daftar = [];
+
 $q = '';
 $fKategori = '';
 $fStatus = '';
@@ -167,6 +186,7 @@ if ($postinganId > 0) {
     }
 
     $mkReq = filter_var(getParam('mk'), FILTER_VALIDATE_INT);
+
     if ($mkReq !== false && $mkReq > 0) {
         $fMk = (string) $mkReq;
     }
@@ -206,84 +226,128 @@ require_once __DIR__ . '/../includes/header.php';
             <?php
             $adalahPembuat = (int) $postingan['mahasiswa_id'] === $mahasiswaId;
             $selesai = $postingan['status'] === 'selesai';
+
+            $labelKategori = $kategoriList[$postingan['kategori']]
+                ?? $postingan['kategori'];
+
+            $labelStatus = $statusList[$postingan['status']]
+                ?? $postingan['status'];
             ?>
 
-            <!-- ===== DETAIL POSTINGAN (THREAD) ===== -->
+            <!-- ===== DETAIL POSTINGAN ===== -->
 
             <div class="topbar">
+
                 <div>
                     <h1>Forum Diskusi</h1>
                     <p><?= e($profil['nama_prodi']); ?></p>
                 </div>
 
-                <a href="diskusi.php" class="btn-secondary">&larr; Kembali ke Forum</a>
+                <a href="diskusi.php" class="btn-secondary">
+                    &larr; Kembali ke Forum
+                </a>
+
             </div>
+
+            <!-- Informasi dan isi postingan -->
 
             <article class="content-card thread-post">
 
-                <div class="viewer-meta">
+                <div class="file-row" style="padding: 0; border: 0; align-items: flex-start;">
 
-                    <span class="file-badge">
-                        <?= e($kategoriList[$postingan['kategori']] ?? $postingan['kategori']); ?>
-                    </span>
+                    <div class="file-icon">
+                        <?= icon('chat'); ?>
+                    </div>
 
-                    <span class="file-badge status-<?= e($postingan['status']); ?>">
-                        <?= e($statusList[$postingan['status']]); ?>
-                    </span>
+                    <div class="file-name">
 
-                    <?php if (!empty($postingan['nama_mk'])): ?>
-                        <span class="file-badge">
-                            <?= e($postingan['nama_mk']); ?>
-                        </span>
-                    <?php endif; ?>
+                        <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px;">
+
+                            <strong><?= e($postingan['judul']); ?></strong>
+
+                            <span class="file-badge status-<?= e($postingan['status']); ?>">
+                                <?= e($labelStatus); ?>
+                            </span>
+
+                        </div>
+
+                        <small>
+                            <?= e($postingan['nama_penulis']); ?>
+                            &middot;
+                            <?= e(formatWaktu($postingan['dibuat_pada'])); ?>
+                            &middot;
+                            <?= e($postingan['nama_mk'] ?: 'Umum'); ?>
+                            &middot;
+                            <?= count($balasan); ?> tanggapan
+                        </small>
+
+                        <small>
+                            <?= e($labelKategori); ?>
+                        </small>
+
+                    </div>
 
                 </div>
 
-                <h2 class="thread-title"><?= e($postingan['judul']); ?></h2>
+                <div style="margin-top: 16px;">
 
-                <p class="thread-meta">
-                    Oleh <b><?= e($postingan['nama_penulis']); ?></b>
-                    &middot; <?= e(formatWaktu($postingan['dibuat_pada'])); ?>
-                </p>
+                    <h3>Isi Diskusi</h3>
 
-                <p class="thread-isi"><?= nl2br(e($postingan['isi'])); ?></p>
+                    <div class="thread-isi">
+                        <?= nl2br(e($postingan['isi'])); ?>
+                    </div>
+
+                </div>
+
+                <!-- Tombol pengelolaan postingan -->
 
                 <?php if ($adalahPembuat): ?>
 
                     <div class="action-buttons">
 
                         <form method="POST">
+
                             <input type="hidden" name="csrf_token"
-                                   value="<?= e($_SESSION['csrf_token']); ?>">
+                                value="<?= e($_SESSION['csrf_token']); ?>">
+
                             <input type="hidden" name="postingan_id"
-                                   value="<?= (int) $postingan['id']; ?>">
+                                value="<?= (int) $postingan['id']; ?>">
+
                             <input type="hidden" name="status"
-                                   value="<?= $selesai ? 'terbuka' : 'selesai'; ?>">
+                                value="<?= $selesai ? 'terbuka' : 'selesai'; ?>">
 
                             <?php if ($selesai): ?>
+
                                 <button type="submit" name="ubah_status" value="1"
-                                        class="btn-secondary">
+                                    class="btn-secondary">
                                     Buka Kembali Diskusi
                                 </button>
+
                             <?php else: ?>
+
                                 <button type="submit" name="ubah_status" value="1"
-                                        class="btn-primary">
-                                    &#10003; Tandai Terjawab / Selesai
+                                    class="btn-primary">
+                                    Tandai Terjawab / Selesai
                                 </button>
+
                             <?php endif; ?>
+
                         </form>
 
                         <form method="POST"
-                              onsubmit="return confirm('Hapus postingan ini beserta semua tanggapannya?');">
+                            onsubmit="return confirm('Hapus postingan ini beserta semua tanggapannya?');">
+
                             <input type="hidden" name="csrf_token"
-                                   value="<?= e($_SESSION['csrf_token']); ?>">
+                                value="<?= e($_SESSION['csrf_token']); ?>">
+
                             <input type="hidden" name="postingan_id"
-                                   value="<?= (int) $postingan['id']; ?>">
+                                value="<?= (int) $postingan['id']; ?>">
 
                             <button type="submit" name="hapus_postingan" value="1"
-                                    class="btn-danger">
+                                class="btn-danger">
                                 Hapus Postingan
                             </button>
+
                         </form>
 
                     </div>
@@ -291,6 +355,8 @@ require_once __DIR__ . '/../includes/header.php';
                 <?php endif; ?>
 
             </article>
+
+            <!-- ===== DAFTAR TANGGAPAN ===== -->
 
             <section id="balasan" class="content-card">
 
@@ -305,7 +371,10 @@ require_once __DIR__ . '/../includes/header.php';
                             <article class="review-item">
 
                                 <div class="review-avatar">
-                                    <?= e(mb_strtoupper(mb_substr($b['nama'], 0, 1, 'UTF-8'), 'UTF-8')); ?>
+                                    <?= e(mb_strtoupper(
+                                        mb_substr($b['nama'], 0, 1, 'UTF-8'),
+                                        'UTF-8'
+                                    )); ?>
                                 </div>
 
                                 <div class="review-body">
@@ -314,35 +383,42 @@ require_once __DIR__ . '/../includes/header.php';
 
                                         <strong><?= e($b['nama']); ?></strong>
 
-                                        <?php if ((int) $b['mahasiswa_id'] === (int) $postingan['mahasiswa_id']): ?>
-                                            <span class="file-badge">Penanya</span>
+                                        <?php if (
+                                            (int) $b['mahasiswa_id'] ===
+                                            (int) $postingan['mahasiswa_id']
+                                        ): ?>
+                                            <small>Penanya</small>
                                         <?php endif; ?>
-
-                                        <small>
-                                            Semester <?= (int) $b['semester']; ?>
-                                            &middot;
-                                            <?= e(formatWaktu($b['dibuat_pada'])); ?>
-                                        </small>
 
                                     </div>
 
                                     <p><?= nl2br(e($b['isi'])); ?></p>
 
+                                    <small>
+                                        Semester <?= (int) $b['semester']; ?>
+                                        &middot;
+                                        <?= e(formatWaktu($b['dibuat_pada'])); ?>
+                                    </small>
+
                                     <?php if ((int) $b['mahasiswa_id'] === $mahasiswaId): ?>
 
                                         <form method="POST" class="review-aksi"
-                                              onsubmit="return confirm('Hapus tanggapan ini?');">
+                                            onsubmit="return confirm('Hapus tanggapan ini?');">
+
                                             <input type="hidden" name="csrf_token"
-                                                   value="<?= e($_SESSION['csrf_token']); ?>">
+                                                value="<?= e($_SESSION['csrf_token']); ?>">
+
                                             <input type="hidden" name="postingan_id"
-                                                   value="<?= (int) $postingan['id']; ?>">
+                                                value="<?= (int) $postingan['id']; ?>">
+
                                             <input type="hidden" name="balasan_id"
-                                                   value="<?= (int) $b['id']; ?>">
+                                                value="<?= (int) $b['id']; ?>">
 
                                             <button type="submit" name="hapus_balasan" value="1"
-                                                    class="btn-danger">
+                                                class="btn-danger">
                                                 Hapus
                                             </button>
+
                                         </form>
 
                                     <?php endif; ?>
@@ -365,6 +441,8 @@ require_once __DIR__ . '/../includes/header.php';
 
             </section>
 
+            <!-- ===== FORM TANGGAPAN ===== -->
+
             <section class="content-card">
 
                 <h2>Tulis Tanggapan</h2>
@@ -373,6 +451,7 @@ require_once __DIR__ . '/../includes/header.php';
 
                     <div class="alert">
                         Diskusi ini sudah ditandai terjawab / selesai.
+
                         <?php if ($adalahPembuat): ?>
                             Buka kembali diskusi untuk menerima tanggapan baru.
                         <?php else: ?>
@@ -382,25 +461,26 @@ require_once __DIR__ . '/../includes/header.php';
 
                 <?php else: ?>
 
-                    <form method="POST">
+                    <form method="POST" style="display: block;">
 
                         <input type="hidden" name="csrf_token"
-                               value="<?= e($_SESSION['csrf_token']); ?>">
-                        <input type="hidden" name="postingan_id"
-                               value="<?= (int) $postingan['id']; ?>">
+                            value="<?= e($_SESSION['csrf_token']); ?>">
 
-                        <label>Tanggapan</label>
+                        <input type="hidden" name="postingan_id"
+                            value="<?= (int) $postingan['id']; ?>">
 
                         <textarea
                             name="isi"
                             maxlength="2000"
-                            placeholder="Tulis jawaban, saran, atau tanggapanmu"
+                            placeholder="Tuliskan tanggapanmu..."
                             required
                         ></textarea>
 
-                        <button type="submit" name="balas" value="1">
-                            Kirim Tanggapan
-                        </button>
+                        <div style="margin-top: 12px; text-align: left;">
+                            <button type="submit" name="balas" value="1">
+                                Kirim Tanggapan
+                            </button>
+                        </div>
 
                     </form>
 
@@ -413,11 +493,15 @@ require_once __DIR__ . '/../includes/header.php';
             <!-- ===== DAFTAR POSTINGAN ===== -->
 
             <div class="topbar">
+
                 <div>
                     <h1>Forum Diskusi</h1>
-                    <p>Tanya jawab dan request materi antar mahasiswa
-                        <?= e($profil['nama_prodi']); ?></p>
+                    <p>
+                        Tanya jawab dan request materi antar mahasiswa
+                        <?= e($profil['nama_prodi']); ?>
+                    </p>
                 </div>
+
             </div>
 
             <?php if ($pesan !== ''): ?>
@@ -428,7 +512,8 @@ require_once __DIR__ . '/../includes/header.php';
 
             <?php endif; ?>
 
-            <!-- Form buat postingan (dibuka sebagai pop-up oleh app.js) -->
+            <!-- Form buat postingan -->
+
             <section class="content-card" data-modal="Buat Postingan">
 
                 <h2>Buat Postingan Baru</h2>
@@ -436,44 +521,68 @@ require_once __DIR__ . '/../includes/header.php';
                 <form method="POST">
 
                     <input type="hidden" name="csrf_token"
-                           value="<?= e($_SESSION['csrf_token']); ?>">
+                        value="<?= e($_SESSION['csrf_token']); ?>">
 
                     <label>Kategori</label>
 
                     <select name="kategori" required>
+
                         <option value="">Pilih kategori</option>
+
                         <?php foreach ($kategoriList as $kode => $label): ?>
+
                             <option value="<?= e($kode); ?>"
                                 <?= $lama['kategori'] === $kode ? 'selected' : ''; ?>>
                                 <?= e($label); ?>
                             </option>
+
                         <?php endforeach; ?>
+
                     </select>
 
                     <label>Mata Kuliah (opsional)</label>
 
                     <select name="mata_kuliah_id">
-                        <option value="">Tidak terkait mata kuliah tertentu</option>
+
+                        <option value="">
+                            Tidak terkait mata kuliah tertentu
+                        </option>
+
                         <?php foreach ($mataKuliahList as $mk): ?>
+
                             <option value="<?= (int) $mk['id']; ?>"
                                 <?= $lama['mata_kuliah_id'] === (string) $mk['id'] ? 'selected' : ''; ?>>
+
                                 Semester <?= (int) $mk['semester']; ?> -
                                 <?= e($mk['nama_mk']); ?>
+
                             </option>
+
                         <?php endforeach; ?>
+
                     </select>
 
                     <label>Judul</label>
 
-                    <input type="text" name="judul" minlength="5" maxlength="150"
-                           placeholder="Ringkas dan jelas"
-                           value="<?= e($lama['judul']); ?>" required>
+                    <input
+                        type="text"
+                        name="judul"
+                        minlength="5"
+                        maxlength="150"
+                        placeholder="Ringkas dan jelas"
+                        value="<?= e($lama['judul']); ?>"
+                        required
+                    >
 
                     <label>Isi Postingan</label>
 
-                    <textarea name="isi" minlength="10" maxlength="3000"
-                              placeholder="Jelaskan pertanyaan, materi yang kamu cari, atau reviewmu"
-                              required><?= e($lama['isi']); ?></textarea>
+                    <textarea
+                        name="isi"
+                        minlength="10"
+                        maxlength="3000"
+                        placeholder="Jelaskan pertanyaan, materi yang kamu cari, atau reviewmu"
+                        required
+                    ><?= e($lama['isi']); ?></textarea>
 
                     <button type="submit" name="buat_postingan" value="1">
                         Publikasikan
@@ -483,105 +592,156 @@ require_once __DIR__ . '/../includes/header.php';
 
             </section>
 
+            <!-- Filter dan pencarian -->
+
             <div class="arsip-box">
 
                 <form method="GET" class="filter-bar">
 
-                    <input type="text" name="q" maxlength="100"
-                           placeholder="Cari judul atau isi postingan"
-                           value="<?= e($q); ?>">
+                    <input
+                        type="text"
+                        name="q"
+                        maxlength="100"
+                        placeholder="Cari judul atau isi postingan"
+                        value="<?= e($q); ?>"
+                    >
 
                     <select name="kategori">
+
                         <option value="">Semua kategori</option>
+
                         <?php foreach ($kategoriList as $kode => $label): ?>
+
                             <option value="<?= e($kode); ?>"
                                 <?= $fKategori === $kode ? 'selected' : ''; ?>>
                                 <?= e($label); ?>
                             </option>
+
                         <?php endforeach; ?>
+
                     </select>
 
                     <select name="status">
+
                         <option value="">Semua status</option>
+
                         <?php foreach ($statusList as $kode => $label): ?>
+
                             <option value="<?= e($kode); ?>"
                                 <?= $fStatus === $kode ? 'selected' : ''; ?>>
                                 <?= e($label); ?>
                             </option>
+
                         <?php endforeach; ?>
+
                     </select>
 
                     <select name="mk">
+
                         <option value="">Semua mata kuliah</option>
+
                         <?php foreach ($mataKuliahList as $mk): ?>
+
                             <option value="<?= (int) $mk['id']; ?>"
                                 <?= $fMk === (string) $mk['id'] ? 'selected' : ''; ?>>
                                 <?= e($mk['nama_mk']); ?>
                             </option>
+
                         <?php endforeach; ?>
+
                     </select>
 
                     <button type="submit">Cari</button>
-                    <a href="diskusi.php" class="btn-secondary">Reset</a>
+
+                    <a href="diskusi.php" class="btn-secondary">
+                        Reset
+                    </a>
 
                 </form>
 
             </div>
 
-            <p class="hasil-info"><?= count($daftar); ?> postingan ditemukan</p>
+            <!-- Daftar postingan -->
 
-            <?php if (count($daftar) > 0): ?>
+            <div class="content-card">
 
-                <div class="file-list">
+                <h2><?= count($daftar); ?> Postingan Ditemukan</h2>
 
-                    <?php foreach ($daftar as $p): ?>
+                <p class="info-text">
+                    Berikut merupakan daftar diskusi dan pertanyaan
+                    dari mahasiswa <?= e($profil['nama_prodi']); ?>.
+                </p>
 
-                        <a class="file-row"
-                           href="diskusi.php?id=<?= (int) $p['id']; ?>">
+                <?php if (count($daftar) > 0): ?>
 
-                            <div class="file-icon"><?= icon('chat'); ?></div>
+                    <div class="file-list">
 
-                            <div class="file-name">
+                        <?php foreach ($daftar as $p): ?>
 
-                                <strong><?= e($p['judul']); ?></strong>
+                            <?php
+                            $labelKategori = $kategoriList[$p['kategori']]
+                                ?? $p['kategori'];
 
-                                <small>
-                                    <?= e($p['nama_penulis']); ?>
-                                    &middot;
-                                    <?= e(formatWaktu($p['dibuat_pada'])); ?>
-                                    <?php if (!empty($p['nama_mk'])): ?>
-                                        &middot; <?= e($p['nama_mk']); ?>
-                                    <?php endif; ?>
-                                    &middot; <?= (int) $p['jumlah_balasan']; ?> tanggapan
-                                </small>
+                            $labelStatus = $statusList[$p['status']]
+                                ?? $p['status'];
+                            ?>
 
-                            </div>
+                            <a
+                                class="file-row"
+                                href="diskusi.php?id=<?= (int) $p['id']; ?>"
+                            >
 
-                            <span class="file-badge">
-                                <?= e($kategoriList[$p['kategori']] ?? $p['kategori']); ?>
-                            </span>
+                                <div class="file-icon">
+                                    <?= icon('chat'); ?>
+                                </div>
 
-                            <span class="file-badge status-<?= e($p['status']); ?>">
-                                <?= e($statusList[$p['status']]); ?>
-                            </span>
+                                <div class="file-name">
 
-                        </a>
+                                    <strong><?= e($p['judul']); ?></strong>
 
-                    <?php endforeach; ?>
+                                    <small>
+                                        <?= e($p['nama_penulis']); ?>
+                                        &middot;
+                                        <?= e(formatWaktu($p['dibuat_pada'])); ?>
+                                        &middot;
+                                        <?= e($p['nama_mk'] ?: 'Umum'); ?>
+                                        &middot;
+                                        <?= (int) $p['jumlah_balasan']; ?> tanggapan
+                                    </small>
 
-                </div>
+                                    <small>
+                                        <?= e($labelKategori); ?>
+                                    </small>
 
-            <?php else: ?>
+                                </div>
 
-                <div class="empty-state">
-                    <div><?= icon('chat'); ?></div>
-                    <strong>Belum Ada Postingan</strong>
-                    <p>
-                        Mulai diskusi pertama atau ubah filter pencarianmu.
-                    </p>
-                </div>
+                                <span class="file-badge status-<?= e($p['status']); ?>">
+                                    <?= e($labelStatus); ?>
+                                </span>
 
-            <?php endif; ?>
+                            </a>
+
+                        <?php endforeach; ?>
+
+                    </div>
+
+                <?php else: ?>
+
+                    <div class="empty-state">
+
+                        <div><?= icon('chat'); ?></div>
+
+                        <strong>Belum Ada Postingan</strong>
+
+                        <p>
+                            Mulai diskusi pertama atau ubah filter pencarianmu.
+                        </p>
+
+                    </div>
+
+                <?php endif; ?>
+
+            </div>
 
         <?php endif; ?>
 
@@ -595,6 +755,7 @@ require_once __DIR__ . '/../includes/header.php';
     // Buka kembali pop-up form bila pembuatan postingan gagal
     window.addEventListener('load', function () {
         const tombol = document.querySelector('.btn-open-modal');
+
         if (tombol) {
             tombol.click();
         }

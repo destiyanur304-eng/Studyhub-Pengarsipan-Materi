@@ -36,6 +36,7 @@ require_once __DIR__ . '/../includes/header.php';
 
     <main class="main-content">
 
+        <!-- Topbar -->
         <div class="topbar">
             <div>
                 <h1>Riwayat Akses</h1>
@@ -43,79 +44,81 @@ require_once __DIR__ . '/../includes/header.php';
             </div>
         </div>
 
-        <div class="arsip-box">
+        <!-- Konten Riwayat Akses -->
+        <div class="content-card">
 
-            <div class="riwayat-info">
-                <strong><?= count($riwayat); ?> materi pernah dibuka</strong>
-                <p>
-                    Riwayat ini menampilkan materi yang pernah kamu akses,
-                    berdasarkan waktu akses terakhir.
-                </p>
-            </div>
+            <h2><?= count($riwayat); ?> Materi Pernah Dibuka</h2>
+
+            <p class="info-text">
+                Riwayat ini menampilkan materi yang pernah kamu akses,
+                berdasarkan waktu akses terakhir.
+            </p>
+
+            <?php if (count($riwayat) > 0): ?>
+
+                <div class="file-list">
+
+                    <?php foreach ($riwayat as $r): ?>
+
+                        <a class="file-row"
+                           href="buka.php?id=<?= (int) $r['materi_id']; ?>">
+
+                            <div class="file-icon">
+                                <?= icon('file'); ?>
+                            </div>
+
+                            <div class="file-name">
+
+                                <strong><?= e($r['judul']); ?></strong>
+
+                                <small>
+                                    <?= e($r['nama_mk']); ?>
+                                    &middot;
+                                    Semester <?= (int) $r['semester']; ?>
+                                    &middot;
+                                    Tahun <?= e($r['tahun_arsip']); ?>
+                                </small>
+
+                                <small>
+                                    Terakhir dibuka:
+                                    <?= date(
+                                        'd-m-Y H:i',
+                                        strtotime($r['waktu_terakhir'])
+                                    ); ?>
+                                </small>
+
+                            </div>
+
+                            <span class="file-badge">
+                                <?= e($r['nama_kategori']); ?>
+                            </span>
+
+                        </a>
+
+                    <?php endforeach; ?>
+
+                </div>
+
+            <?php else: ?>
+
+                <div class="empty-state">
+                    <div><?= icon('folder'); ?></div>
+
+                    <strong>Belum Ada Riwayat Akses</strong>
+
+                    <p>
+                        Materi yang kamu buka nantinya akan muncul
+                        di halaman ini.
+                    </p>
+
+                    <a href="arsip.php" class="btn-secondary">
+                        Jelajahi Arsip Materi
+                    </a>
+                </div>
+
+            <?php endif; ?>
 
         </div>
-
-        <?php if (count($riwayat) > 0): ?>
-
-            <div class="file-list">
-
-                <?php foreach ($riwayat as $r): ?>
-
-                    <a class="file-row"
-                       href="buka.php?id=<?= (int) $r['materi_id']; ?>">
-
-                        <div class="file-icon">
-                            <?= icon('file'); ?>
-                        </div>
-
-                        <div class="file-name">
-
-                            <strong><?= e($r['judul']); ?></strong>
-
-                            <small>
-                                <?= e($r['nama_mk']); ?>
-                                &middot;
-                                Semester <?= (int) $r['semester']; ?>
-                                &middot;
-                                Tahun <?= e($r['tahun_arsip']); ?>
-                            </small>
-
-                            <small>
-                                Terakhir dibuka:
-                                <?= date(
-                                    'd-m-Y H:i',
-                                    strtotime($r['waktu_terakhir'])
-                                ); ?>
-                            </small>
-
-                        </div>
-
-                        <span class="file-badge">
-                            <?= e($r['nama_kategori']); ?>
-                        </span>
-
-                    </a>
-
-                <?php endforeach; ?>
-
-            </div>
-
-        <?php else: ?>
-
-            <div class="empty-state">
-                <div><?= icon('folder'); ?></div>
-                <strong>Belum Ada Riwayat Akses</strong>
-                <p>
-                    Materi yang kamu buka nantinya akan muncul
-                    di halaman ini.
-                </p>
-
-                <a href="arsip.php" class="btn-secondary">
-                    Jelajahi Arsip Materi
-                </a>
-            </div>
-
-        <?php endif; ?>
 
     </main>
 

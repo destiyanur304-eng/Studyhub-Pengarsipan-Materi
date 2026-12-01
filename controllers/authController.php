@@ -43,7 +43,7 @@ function processLogin($pdo)
             'nama' => $admin['nama'],
             'username' => $admin['username'],
             'role' => 'admin',
-            'nim' => null,
+            'npm' => null,
             'prodi_id' => null,
             'semester' => null
         ];
@@ -55,7 +55,7 @@ function processLogin($pdo)
 
     // 2. Jika bukan Admin, periksa akun Mahasiswa
     $queryMahasiswa = $pdo->prepare(
-        "SELECT id, nama, nim, username, password,
+        "SELECT id, nama, npm, username, password,
                 prodi_id, semester
          FROM mahasiswa
          WHERE username = ?
@@ -77,7 +77,7 @@ function processLogin($pdo)
             'nama' => $mahasiswa['nama'],
             'username' => $mahasiswa['username'],
             'role' => 'mahasiswa',
-            'nim' => $mahasiswa['nim'],
+            'npm' => $mahasiswa['npm'],
             'prodi_id' => (int) $mahasiswa['prodi_id'],
             'semester' => (int) $mahasiswa['semester']
         ];

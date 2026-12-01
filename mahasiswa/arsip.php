@@ -8,7 +8,7 @@ require_once __DIR__ . '/../controllers/arsipController.php';
 
 requireRole('mahasiswa');
 
-// Mengambil parameter URL sebagai teks (menolak array)
+// Mengambil parameter URL sebagai teks dan menolak input berbentuk array.
 function getParam($key)
 {
     return (isset($_GET[$key]) && is_string($_GET[$key]))
@@ -23,10 +23,53 @@ if (!$profil) {
     die('Data program studi akunmu belum lengkap. Hubungi admin.');
 }
 
+// Mengambil ID mahasiswa dan program studinya.
+$mahasiswaId = (int) $profil['id'];
 $prodiId = (int) $profil['prodi_id'];
+
+// Membuat token CSRF jika belum tersedia di session.
+if (empty($_SESSION['csrf_token'])) {
+    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+}
+
+// Memproses permintaan untuk menambah atau menghapus materi favorit.
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['aksi_favorit'])) {
+
+    // Memastikan token yang dikirim sesuai dengan token session.
+    if (
+        !isset($_POST['csrf_token'], $_SESSION['csrf_token']) ||
+        !is_string($_POST['csrf_token']) ||
+        !hash_equals($_SESSION['csrf_token'], $_POST['csrf_token'])
+    ) {
+        die('Permintaan tidak valid.');
+    }
+
+    // Memeriksa ID materi yang dikirim melalui form.
+    $materiId = filter_var($_POST['materi_id'] ?? null, FILTER_VALIDATE_INT);
+    $aksi = $_POST['aksi_favorit'];
+
+    if ($materiId === false || $materiId === null || $materiId <= 0) {
+        die('ID materi tidak valid.');
+    }
+
+    // Menjalankan aksi sesuai tombol yang ditekan.
+    if ($aksi === 'tambah') {
+        $ctrl->tambahFavorit($mahasiswaId, $materiId, $prodiId);
+    } elseif ($aksi === 'hapus') {
+        $ctrl->hapusFavorit($mahasiswaId, $materiId);
+    }
+
+    // Kembali ke halaman arsip setelah aksi selesai.
+    header('Location: ' . $_SERVER['REQUEST_URI']);
+    exit;
+}
+
+// Mengambil seluruh ID materi yang sudah menjadi favorit mahasiswa.
+$favoritIds = $ctrl->idFavorit($mahasiswaId);
+
 $jumlahSemester = $ctrl->jumlahSemester($prodiId);
 
-// Daftar tahun: 2023-2026 ditambah tahun lain yang ada di database
+// Daftar tahun: 2023-2026 ditambah tahun lain yang tersedia di database.
 $ringkasanTahun = $ctrl->ringkasanTahun($prodiId);
 $tahunList = array_map(
     'strval',
@@ -53,12 +96,12 @@ $filters = ['keyword' => '', 'tahun' => '', 'semester' => '', 'kategori' => ''];
 
 if ($mode === 'jelajah') {
 
-    // Tahun: harus salah satu dari daftar tahun
+    // Tahun harus sesuai dengan daftar tahun yang tersedia.
     if (in_array(getParam('thn'), $tahunList, true)) {
         $thn = getParam('thn');
     }
 
-    // Semester: angka dalam rentang semester prodi
+    // Memastikan semester berada dalam rentang semester program studi.
     if ($thn !== '') {
         $smtReq = filter_var(getParam('smt'), FILTER_VALIDATE_INT);
 
@@ -67,7 +110,7 @@ if ($mode === 'jelajah') {
         }
     }
 
-    // Mata kuliah: harus milik prodi dan semester tersebut
+    // Memastikan mata kuliah sesuai program studi dan semester.
     if ($smt > 0) {
         $mkReq = filter_var(getParam('mk'), FILTER_VALIDATE_INT);
 
@@ -77,15 +120,18 @@ if ($mode === 'jelajah') {
     }
 
     if ($thn === '') {
-        // Tahap 1: pilih tahun (data sudah diambil di atas)
+        // Tahap 1: menampilkan pilihan tahun.
 
     } elseif ($smt === 0) {
+        // Tahap 2: menampilkan pilihan semester.
         $ringkasanSemester = $ctrl->ringkasanSemester($prodiId, $thn);
 
     } elseif (!$mk) {
+        // Tahap 3: menampilkan mata kuliah.
         $daftarMk = $ctrl->mataKuliahTahunSemester($prodiId, $thn, $smt);
 
     } else {
+        // Tahap 4: menampilkan materi berdasarkan mata kuliah.
         $q = mb_substr(getParam('q'), 0, 100);
 
         if (in_array(getParam('kat'), $kategoriValid, true)) {
@@ -100,6 +146,7 @@ if ($mode === 'jelajah') {
 
 } else {
 
+    // Mengambil kata kunci dan filter pencarian.
     $filters['keyword'] = mb_substr(getParam('keyword'), 0, 100);
 
     if (in_array(getParam('tahun'), $tahunList, true)) {
@@ -115,10 +162,11 @@ if ($mode === 'jelajah') {
         $filters['kategori'] = getParam('kategori');
     }
 
+    // Menjalankan pencarian materi sesuai filter.
     $hasil = $ctrl->cari($prodiId, $filters);
 }
 
-// Jejak folder (breadcrumb)
+// Membuat breadcrumb atau jejak folder yang sedang dibuka.
 $crumbs = [[e($profil['nama_prodi']), 'arsip.php']];
 
 if ($thn !== '') {
@@ -150,6 +198,7 @@ require_once __DIR__ . '/../includes/header.php';
             </div>
         </div>
 
+        <!-- Tab untuk memilih mode jelajah atau pencarian. -->
         <div class="arsip-tabs">
             <a href="arsip.php"
                class="arsip-tab <?= $mode === 'jelajah' ? 'active' : ''; ?>">
@@ -163,6 +212,7 @@ require_once __DIR__ . '/../includes/header.php';
 
         <?php if ($mode === 'jelajah'): ?>
 
+            <!-- Menampilkan posisi folder yang sedang dibuka. -->
             <nav class="crumb" aria-label="Jejak folder">
                 <?php foreach ($crumbs as $i => $c): ?>
                     <?php if ($i > 0): ?><span>/</span><?php endif; ?>
@@ -176,6 +226,7 @@ require_once __DIR__ . '/../includes/header.php';
 
             <?php if ($thn === ''): ?>
 
+                <!-- Menampilkan daftar tahun arsip. -->
                 <div class="folder-grid">
                     <?php foreach ($tahunList as $t): ?>
                         <a class="folder-card" href="arsip.php?thn=<?= e($t); ?>">
@@ -192,6 +243,7 @@ require_once __DIR__ . '/../includes/header.php';
 
             <?php elseif ($smt === 0): ?>
 
+                <!-- Menampilkan semester sesuai program studi. -->
                 <div class="folder-grid">
                     <?php for ($s = 1; $s <= $jumlahSemester; $s++): ?>
                         <?php $info = $ringkasanSemester[$s] ?? null; ?>
@@ -211,6 +263,7 @@ require_once __DIR__ . '/../includes/header.php';
 
             <?php elseif (!$mk): ?>
 
+                <!-- Menampilkan daftar mata kuliah pada semester terpilih. -->
                 <?php if (count($daftarMk) > 0): ?>
                     <div class="folder-grid">
                         <?php foreach ($daftarMk as $m): ?>
@@ -232,6 +285,7 @@ require_once __DIR__ . '/../includes/header.php';
 
             <?php else: ?>
 
+                <!-- Filter materi berdasarkan judul dan kategori. -->
                 <div class="arsip-box">
                     <form method="GET" class="filter-bar">
                         <input type="hidden" name="thn" value="<?= e($thn); ?>">
@@ -262,27 +316,55 @@ require_once __DIR__ . '/../includes/header.php';
                 <?php if (count($berkas) > 0): ?>
                     <div class="file-list">
                         <?php foreach ($berkas as $b): ?>
-                            <a class="file-row"
-                               href="buka.php?id=<?= e($b['id']); ?>">
-                                <div class="file-icon"><?= icon('file'); ?></div>
-                                <div class="file-name">
-                                    <strong><?= e($b['judul']); ?></strong>
-                                    <?php if (!empty($b['deskripsi'])): ?>
-                                        <small><?= e($b['deskripsi']); ?></small>
-                                    <?php endif; ?>
-                                </div>
-                                <span class="file-rating">
-                                    <?php if (!empty($b['jumlah_ulasan'])): ?>
-                                        <span class="star on">&#9733;</span>
-                                        <b><?= e(formatRating($b['rata_rating'])); ?></b>
-                                        <small>(<?= (int) $b['jumlah_ulasan']; ?>)</small>
-                                    <?php else: ?>
-                                        <small>Belum ada rating</small>
-                                    <?php endif; ?>
-                                </span>
-                                <span class="file-badge"><?= e($b['kategori']); ?></span>
-                                <span class="file-badge"><?= e($b['jenis_berkas']); ?></span>
-                            </a>
+
+                            <?php
+                            // Memeriksa apakah materi sudah disimpan sebagai favorit.
+                            $isFavorit = in_array((int) $b['id'], $favoritIds, true);
+                            ?>
+
+                            <div class="file-row">
+
+                                <!-- Bagian materi yang dapat dibuka mahasiswa. -->
+                                <a class="file-row-link"
+                                   href="buka.php?id=<?= e($b['id']); ?>">
+                                    <div class="file-icon"><?= icon('file'); ?></div>
+                                    <div class="file-name">
+                                        <strong><?= e($b['judul']); ?></strong>
+                                        <?php if (!empty($b['deskripsi'])): ?>
+                                            <small><?= e($b['deskripsi']); ?></small>
+                                        <?php endif; ?>
+                                    </div>
+                                    <span class="file-rating">
+                                        <?php if (!empty($b['jumlah_ulasan'])): ?>
+                                            <span class="star on">&#9733;</span>
+                                            <b><?= e(formatRating($b['rata_rating'])); ?></b>
+                                            <small>(<?= (int) $b['jumlah_ulasan']; ?>)</small>
+                                        <?php else: ?>
+                                            <small>Belum ada rating</small>
+                                        <?php endif; ?>
+                                    </span>
+                                    <span class="file-badge"><?= e($b['kategori']); ?></span>
+                                    <span class="file-badge"><?= e($b['jenis_berkas']); ?></span>
+                                </a>
+
+                                <!-- Form untuk menambah atau menghapus favorit. -->
+                                <form method="POST" class="favorite-form">
+                                    <input type="hidden" name="csrf_token"
+                                           value="<?= e($_SESSION['csrf_token']); ?>">
+                                    <input type="hidden" name="materi_id"
+                                           value="<?= (int) $b['id']; ?>">
+
+                                    <button type="submit"
+                                            name="aksi_favorit"
+                                            value="<?= $isFavorit ? 'hapus' : 'tambah'; ?>"
+                                            class="favorite-button <?= $isFavorit ? 'is-favorite' : ''; ?>"
+                                            aria-label="<?= $isFavorit ? 'Hapus dari favorit' : 'Tambahkan ke favorit'; ?>"
+                                            title="<?= $isFavorit ? 'Hapus dari favorit' : 'Tambahkan ke favorit'; ?>">
+                                        <?= $isFavorit ? '&#9829;' : '&#9825;'; ?>
+                                    </button>
+                                </form>
+
+                            </div>
                         <?php endforeach; ?>
                     </div>
                 <?php else: ?>
@@ -293,6 +375,7 @@ require_once __DIR__ . '/../includes/header.php';
 
         <?php else: ?>
 
+            <!-- Form pencarian materi dengan beberapa pilihan filter. -->
             <div class="arsip-box">
                 <form method="GET" class="filter-bar">
                     <input type="hidden" name="mode" value="cari">
@@ -341,29 +424,57 @@ require_once __DIR__ . '/../includes/header.php';
             <?php if (count($hasil) > 0): ?>
                 <div class="file-list">
                     <?php foreach ($hasil as $b): ?>
-                        <a class="file-row"
-                           href="buka.php?id=<?= e($b['id']); ?>">
-                            <div class="file-icon"><?= icon('file'); ?></div>
-                            <div class="file-name">
-                                <strong><?= e($b['judul']); ?></strong>
-                                <small>
-                                    <?= e($b['nama_mk']); ?> &middot;
-                                    Semester <?= e($b['semester']); ?> &middot;
-                                    Tahun <?= e($b['tahun_arsip']); ?>
-                                </small>
-                            </div>
-                            <span class="file-rating">
-                                <?php if (!empty($b['jumlah_ulasan'])): ?>
-                                    <span class="star on">&#9733;</span>
-                                    <b><?= e(formatRating($b['rata_rating'])); ?></b>
-                                    <small>(<?= (int) $b['jumlah_ulasan']; ?>)</small>
-                                <?php else: ?>
-                                    <small>Belum ada rating</small>
-                                <?php endif; ?>
-                            </span>
-                            <span class="file-badge"><?= e($b['kategori']); ?></span>
-                            <span class="file-badge"><?= e($b['jenis_berkas']); ?></span>
-                        </a>
+
+                        <?php
+                        // Memeriksa status favorit pada setiap hasil pencarian.
+                        $isFavorit = in_array((int) $b['id'], $favoritIds, true);
+                        ?>
+
+                        <div class="file-row">
+
+                            <!-- Bagian informasi materi hasil pencarian. -->
+                            <a class="file-row-link"
+                               href="buka.php?id=<?= e($b['id']); ?>">
+                                <div class="file-icon"><?= icon('file'); ?></div>
+                                <div class="file-name">
+                                    <strong><?= e($b['judul']); ?></strong>
+                                    <small>
+                                        <?= e($b['nama_mk']); ?> &middot;
+                                        Semester <?= e($b['semester']); ?> &middot;
+                                        Tahun <?= e($b['tahun_arsip']); ?>
+                                    </small>
+                                </div>
+                                <span class="file-rating">
+                                    <?php if (!empty($b['jumlah_ulasan'])): ?>
+                                        <span class="star on">&#9733;</span>
+                                        <b><?= e(formatRating($b['rata_rating'])); ?></b>
+                                        <small>(<?= (int) $b['jumlah_ulasan']; ?>)</small>
+                                    <?php else: ?>
+                                        <small>Belum ada rating</small>
+                                    <?php endif; ?>
+                                </span>
+                                <span class="file-badge"><?= e($b['kategori']); ?></span>
+                                <span class="file-badge"><?= e($b['jenis_berkas']); ?></span>
+                            </a>
+
+                            <!-- Tombol hati untuk mengatur status favorit. -->
+                            <form method="POST" class="favorite-form">
+                                <input type="hidden" name="csrf_token"
+                                       value="<?= e($_SESSION['csrf_token']); ?>">
+                                <input type="hidden" name="materi_id"
+                                       value="<?= (int) $b['id']; ?>">
+
+                                <button type="submit"
+                                        name="aksi_favorit"
+                                        value="<?= $isFavorit ? 'hapus' : 'tambah'; ?>"
+                                        class="favorite-button <?= $isFavorit ? 'is-favorite' : ''; ?>"
+                                        aria-label="<?= $isFavorit ? 'Hapus dari favorit' : 'Tambahkan ke favorit'; ?>"
+                                        title="<?= $isFavorit ? 'Hapus dari favorit' : 'Tambahkan ke favorit'; ?>">
+                                    <?= $isFavorit ? '&#9829;' : '&#9825;'; ?>
+                                </button>
+                            </form>
+
+                        </div>
                     <?php endforeach; ?>
                 </div>
             <?php else: ?>

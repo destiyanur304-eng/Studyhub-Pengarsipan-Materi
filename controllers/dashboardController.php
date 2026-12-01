@@ -24,10 +24,25 @@ class DashboardController
             "SELECT COUNT(*) FROM materi"
         )->fetchColumn();
 
+        $ulasan = $this->pdo->query(
+            "SELECT COUNT(*) FROM ulasan_materi"
+        )->fetchColumn();
+
+        $postingan = $this->pdo->query(
+            "SELECT COUNT(*) FROM forum_postingan"
+        )->fetchColumn();
+
+        $balasan = $this->pdo->query(
+            "SELECT COUNT(*) FROM forum_balasan"
+        )->fetchColumn();
+
         return [
             'mahasiswa' => $mahasiswa,
             'matakuliah' => $matakuliah,
-            'materi' => $materi
+            'materi' => $materi,
+            'ulasan' => $ulasan,
+            'postingan' => $postingan,
+            'balasan' => $balasan
         ];
     }
 

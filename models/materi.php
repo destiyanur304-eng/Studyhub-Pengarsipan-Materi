@@ -408,4 +408,99 @@ class Materi
 
         return $query->fetchAll();
     }
+
+    // Menambahkan materi ke daftar favorit mahasiswa
+    public function tambahFavorit($mahasiswaId, $materiId, $prodiId)
+    {
+        $sql = "INSERT INTO materi_favorit
+                    (mahasiswa_id, materi_id)
+                SELECT ?, m.id
+                FROM materi m
+                JOIN mata_kuliah mk
+                    ON m.mata_kuliah_id = mk.id
+                WHERE m.id = ?
+                  AND mk.prodi_id = ?
+                ON DUPLICATE KEY UPDATE
+                    ditambahkan_pada = ditambahkan_pada";
+
+        $query = $this->pdo->prepare($sql);
+
+        return $query->execute([
+            $mahasiswaId,
+            $materiId,
+            $prodiId
+        ]);
+    }
+
+    // Menghapus materi dari daftar favorit mahasiswa
+    public function hapusFavorit($mahasiswaId, $materiId)
+    {
+        $query = $this->pdo->prepare(
+            "DELETE FROM materi_favorit
+             WHERE mahasiswa_id = ?
+               AND materi_id = ?"
+        );
+
+        return $query->execute([
+            $mahasiswaId,
+            $materiId
+        ]);
+    }
+
+    // Mengambil ID materi favorit mahasiswa
+    public function getIdFavorit($mahasiswaId)
+    {
+        $query = $this->pdo->prepare(
+            "SELECT materi_id
+             FROM materi_favorit
+             WHERE mahasiswa_id = ?"
+        );
+
+        $query->execute([$mahasiswaId]);
+
+        return array_map(
+            'intval',
+            $query->fetchAll(PDO::FETCH_COLUMN)
+        );
+    }
+
+    // Mengambil seluruh materi favorit mahasiswa
+    public function getFavoritMahasiswa($mahasiswaId, $prodiId)
+    {
+        $sql = "SELECT
+                    m.*,
+                    mk.nama_mk,
+                    mk.semester,
+                    k.nama_kategori AS kategori,
+                    ur.rata_rating,
+                    ur.jumlah_ulasan,
+                    mf.ditambahkan_pada
+                FROM materi_favorit mf
+                JOIN materi m
+                    ON mf.materi_id = m.id
+                JOIN mata_kuliah mk
+                    ON m.mata_kuliah_id = mk.id
+                JOIN kategori k
+                    ON m.kategori_id = k.id
+                LEFT JOIN (
+                    SELECT
+                        materi_id,
+                        AVG(rating) AS rata_rating,
+                        COUNT(*) AS jumlah_ulasan
+                    FROM ulasan_materi
+                    GROUP BY materi_id
+                ) ur ON ur.materi_id = m.id
+                WHERE mf.mahasiswa_id = ?
+                  AND mk.prodi_id = ?
+                ORDER BY mf.ditambahkan_pada DESC";
+
+        $query = $this->pdo->prepare($sql);
+
+        $query->execute([
+            $mahasiswaId,
+            $prodiId
+        ]);
+
+        return $query->fetchAll(PDO::FETCH_ASSOC);
+    }
 }
