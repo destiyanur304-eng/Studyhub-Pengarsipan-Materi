@@ -10,7 +10,6 @@ require_once __DIR__ . '/../controllers/forumController.php';
 
 requireRole('mahasiswa');
 
-// Mengambil parameter URL sebagai teks (menolak array)
 function getParam($key)
 {
     return (isset($_GET[$key]) && is_string($_GET[$key]))
@@ -50,9 +49,7 @@ $postinganId = ($postinganId !== false && $postinganId > 0)
     ? $postinganId
     : 0;
 
-/* =========================================
-   PROSES FORM (POST)
-   ========================================= */
+/* PROSES FORM (POST) */
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
@@ -149,9 +146,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-/* =========================================
-   AMBIL DATA UNTUK TAMPILAN
-   ========================================= */
+/* AMBIL DATA UNTUK TAMPILAN */
 
 $postingan = null;
 $balasan = [];
@@ -234,19 +229,18 @@ require_once __DIR__ . '/../includes/header.php';
                 ?? $postingan['status'];
             ?>
 
-            <!-- ===== DETAIL POSTINGAN ===== -->
+            <!-- DETAIL POSTINGAN -->
 
             <div class="topbar">
 
                 <div>
                     <h1>Forum Diskusi</h1>
-                    <p><?= e($profil['nama_prodi']); ?></p>
+                    <p>Ruang diskusi bersama mahasiswa lintas program studi.</p>
                 </div>
 
                 <a href="diskusi.php" class="btn-secondary">
                     &larr; Kembali ke Forum
                 </a>
-
             </div>
 
             <!-- Informasi dan isi postingan -->
@@ -254,13 +248,11 @@ require_once __DIR__ . '/../includes/header.php';
             <article class="content-card thread-post">
 
                 <div class="file-row" style="padding: 0; border: 0; align-items: flex-start;">
-
                     <div class="file-icon">
                         <?= icon('chat'); ?>
                     </div>
 
                     <div class="file-name">
-
                         <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px;">
 
                             <strong><?= e($postingan['judul']); ?></strong>
@@ -268,7 +260,6 @@ require_once __DIR__ . '/../includes/header.php';
                             <span class="file-badge status-<?= e($postingan['status']); ?>">
                                 <?= e($labelStatus); ?>
                             </span>
-
                         </div>
 
                         <small>
@@ -284,9 +275,7 @@ require_once __DIR__ . '/../includes/header.php';
                         <small>
                             <?= e($labelKategori); ?>
                         </small>
-
                     </div>
-
                 </div>
 
                 <div style="margin-top: 16px;">
@@ -296,7 +285,6 @@ require_once __DIR__ . '/../includes/header.php';
                     <div class="thread-isi">
                         <?= nl2br(e($postingan['isi'])); ?>
                     </div>
-
                 </div>
 
                 <!-- Tombol pengelolaan postingan -->
@@ -329,9 +317,7 @@ require_once __DIR__ . '/../includes/header.php';
                                     class="btn-primary">
                                     Tandai Terjawab / Selesai
                                 </button>
-
                             <?php endif; ?>
-
                         </form>
 
                         <form method="POST"
@@ -347,16 +333,12 @@ require_once __DIR__ . '/../includes/header.php';
                                 class="btn-danger">
                                 Hapus Postingan
                             </button>
-
                         </form>
-
                     </div>
-
                 <?php endif; ?>
-
             </article>
 
-            <!-- ===== DAFTAR TANGGAPAN ===== -->
+            <!--  DAFTAR TANGGAPAN  -->
 
             <section id="balasan" class="content-card">
 
@@ -389,7 +371,6 @@ require_once __DIR__ . '/../includes/header.php';
                                         ): ?>
                                             <small>Penanya</small>
                                         <?php endif; ?>
-
                                     </div>
 
                                     <p><?= nl2br(e($b['isi'])); ?></p>
@@ -418,17 +399,12 @@ require_once __DIR__ . '/../includes/header.php';
                                                 class="btn-danger">
                                                 Hapus
                                             </button>
-
                                         </form>
-
                                     <?php endif; ?>
-
                                 </div>
-
                             </article>
 
                         <?php endforeach; ?>
-
                     </div>
 
                 <?php else: ?>
@@ -436,12 +412,10 @@ require_once __DIR__ . '/../includes/header.php';
                     <p class="info-text">
                         Belum ada tanggapan. Jadilah yang pertama membantu.
                     </p>
-
                 <?php endif; ?>
-
             </section>
 
-            <!-- ===== FORM TANGGAPAN ===== -->
+            <!-- FORM TANGGAPAN -->
 
             <section class="content-card">
 
@@ -473,35 +447,28 @@ require_once __DIR__ . '/../includes/header.php';
                             name="isi"
                             maxlength="2000"
                             placeholder="Tuliskan tanggapanmu..."
-                            required
-                        ></textarea>
+                            required></textarea>
 
                         <div style="margin-top: 12px; text-align: left;">
                             <button type="submit" name="balas" value="1">
                                 Kirim Tanggapan
                             </button>
                         </div>
-
                     </form>
-
                 <?php endif; ?>
-
             </section>
 
         <?php else: ?>
 
-            <!-- ===== DAFTAR POSTINGAN ===== -->
+            <!-- DAFTAR POSTINGAN  -->
 
             <div class="topbar">
-
                 <div>
                     <h1>Forum Diskusi</h1>
                     <p>
-                        Tanya jawab dan request materi antar mahasiswa
-                        <?= e($profil['nama_prodi']); ?>
+                        Ruang diskusi bersama mahasiswa lintas program studi.
                     </p>
                 </div>
-
             </div>
 
             <?php if ($pesan !== ''): ?>
@@ -552,14 +519,11 @@ require_once __DIR__ . '/../includes/header.php';
 
                             <option value="<?= (int) $mk['id']; ?>"
                                 <?= $lama['mata_kuliah_id'] === (string) $mk['id'] ? 'selected' : ''; ?>>
-
                                 Semester <?= (int) $mk['semester']; ?> -
                                 <?= e($mk['nama_mk']); ?>
-
                             </option>
 
                         <?php endforeach; ?>
-
                     </select>
 
                     <label>Judul</label>
@@ -571,9 +535,7 @@ require_once __DIR__ . '/../includes/header.php';
                         maxlength="150"
                         placeholder="Ringkas dan jelas"
                         value="<?= e($lama['judul']); ?>"
-                        required
-                    >
-
+                        required>
                     <label>Isi Postingan</label>
 
                     <textarea
@@ -581,15 +543,12 @@ require_once __DIR__ . '/../includes/header.php';
                         minlength="10"
                         maxlength="3000"
                         placeholder="Jelaskan pertanyaan, materi yang kamu cari, atau reviewmu"
-                        required
-                    ><?= e($lama['isi']); ?></textarea>
+                        required><?= e($lama['isi']); ?></textarea>
 
                     <button type="submit" name="buat_postingan" value="1">
                         Publikasikan
                     </button>
-
                 </form>
-
             </section>
 
             <!-- Filter dan pencarian -->
@@ -603,13 +562,10 @@ require_once __DIR__ . '/../includes/header.php';
                         name="q"
                         maxlength="100"
                         placeholder="Cari judul atau isi postingan"
-                        value="<?= e($q); ?>"
-                    >
+                        value="<?= e($q); ?>">
 
                     <select name="kategori">
-
                         <option value="">Semua kategori</option>
-
                         <?php foreach ($kategoriList as $kode => $label): ?>
 
                             <option value="<?= e($kode); ?>"
@@ -618,22 +574,17 @@ require_once __DIR__ . '/../includes/header.php';
                             </option>
 
                         <?php endforeach; ?>
-
                     </select>
 
                     <select name="status">
-
                         <option value="">Semua status</option>
-
                         <?php foreach ($statusList as $kode => $label): ?>
 
                             <option value="<?= e($kode); ?>"
                                 <?= $fStatus === $kode ? 'selected' : ''; ?>>
                                 <?= e($label); ?>
                             </option>
-
                         <?php endforeach; ?>
-
                     </select>
 
                     <select name="mk">
@@ -648,7 +599,6 @@ require_once __DIR__ . '/../includes/header.php';
                             </option>
 
                         <?php endforeach; ?>
-
                     </select>
 
                     <button type="submit">Cari</button>
@@ -664,12 +614,10 @@ require_once __DIR__ . '/../includes/header.php';
             <!-- Daftar postingan -->
 
             <div class="content-card">
-
                 <h2><?= count($daftar); ?> Postingan Ditemukan</h2>
-
                 <p class="info-text">
                     Berikut merupakan daftar diskusi dan pertanyaan
-                    dari mahasiswa <?= e($profil['nama_prodi']); ?>.
+                    dari seluruh mahasiswa StudyHub.
                 </p>
 
                 <?php if (count($daftar) > 0): ?>
@@ -688,8 +636,7 @@ require_once __DIR__ . '/../includes/header.php';
 
                             <a
                                 class="file-row"
-                                href="diskusi.php?id=<?= (int) $p['id']; ?>"
-                            >
+                                href="diskusi.php?id=<?= (int) $p['id']; ?>">
 
                                 <div class="file-icon">
                                     <?= icon('chat'); ?>
@@ -712,13 +659,11 @@ require_once __DIR__ . '/../includes/header.php';
                                     <small>
                                         <?= e($labelKategori); ?>
                                     </small>
-
                                 </div>
 
                                 <span class="file-badge status-<?= e($p['status']); ?>">
                                     <?= e($labelStatus); ?>
                                 </span>
-
                             </a>
 
                         <?php endforeach; ?>
@@ -736,7 +681,6 @@ require_once __DIR__ . '/../includes/header.php';
                         <p>
                             Mulai diskusi pertama atau ubah filter pencarianmu.
                         </p>
-
                     </div>
 
                 <?php endif; ?>
@@ -746,7 +690,6 @@ require_once __DIR__ . '/../includes/header.php';
         <?php endif; ?>
 
     </main>
-
 </div>
 
 <?php if ($pesan !== '' && !$berhasil): ?>

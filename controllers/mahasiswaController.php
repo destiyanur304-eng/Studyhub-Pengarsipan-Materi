@@ -5,19 +5,21 @@ require_once __DIR__ . '/../models/user.php';
 class MahasiswaController
 {
     private $user;
+    private $prodiId;
 
-    public function __construct($pdo)
+    public function __construct($pdo, $prodiId)
     {
         $this->user = new User($pdo);
+        $this->prodiId = (int) $prodiId;
     }
 
     // Menampilkan seluruh mahasiswa
     public function index()
     {
-        return $this->user->getAllMahasiswa();
+        return $this->user->getAllMahasiswa($this->prodiId);
     }
 
-    // Mengambil daftar program studi
+    // Mengambil daftar prodi
     public function getProgramStudi()
     {
         return $this->user->getProgramStudi();
@@ -30,7 +32,7 @@ class MahasiswaController
             return null;
         }
 
-        return $this->user->getById($id);
+        return $this->user->getById($id, $this->prodiId);
     }
 
     // Validasi data mahasiswa
@@ -38,9 +40,8 @@ class MahasiswaController
     {
         $fieldWajib = [
             'nama',
-            'nim',
+            'npm',
             'username',
-            'prodi_id',
             'semester'
         ];
 
@@ -61,11 +62,17 @@ class MahasiswaController
         }
 
         $nama = trim($data['nama']);
-        $nim = trim($data['nim']);
+        $npm = trim($data['npm']);
         $username = trim($data['username']);
-        $prodiId = $data['prodi_id'];
         $semester = $data['semester'];
         $password = trim($data['password'] ?? '');
+
+        if ($this->prodiId <= 0) {
+            return [
+                'success' => false,
+                'message' => 'Program studi Admin tidak valid.'
+            ];
+        }
 
         if (mb_strlen($nama) > 100) {
             return [
@@ -74,27 +81,24 @@ class MahasiswaController
             ];
         }
 
-        if (!preg_match('/^[0-9]+$/', $nim)) {
+        if (!preg_match('/^[0-9]+$/', $npm)) {
             return [
                 'success' => false,
-                'message' => 'NIM hanya boleh berisi angka.'
+                'message' => 'NPM hanya boleh berisi angka.'
             ];
         }
 
-        if (
-            !filter_var($prodiId, FILTER_VALIDATE_INT) ||
-            !filter_var($semester, FILTER_VALIDATE_INT)
-        ) {
+        if (!filter_var($semester, FILTER_VALIDATE_INT)) {
             return [
                 'success' => false,
-                'message' => 'Program studi atau semester tidak valid.'
+                'message' => 'Semester tidak valid.'
             ];
         }
 
-        if ((int) $prodiId <= 0 || (int) $semester < 1) {
+        if ((int) $semester < 1) {
             return [
                 'success' => false,
-                'message' => 'Program studi atau semester tidak valid.'
+                'message' => 'Semester tidak valid.'
             ];
         }
 
@@ -112,7 +116,7 @@ class MahasiswaController
             ];
         }
 
-        $maksSemester = $this->user->getJumlahSemesterProdi($prodiId);
+        $maksSemester = $this->user->getJumlahSemesterProdi($this->prodiId);
 
         if ($maksSemester === false) {
             return [
@@ -144,6 +148,9 @@ class MahasiswaController
         }
 
         try {
+            // Program studi otomatis mengikuti akun Admin yang sedang login
+            $data['prodi_id'] = $this->prodiId;
+
             $this->user->create($data);
 
             return [
@@ -154,7 +161,7 @@ class MahasiswaController
         } catch (PDOException $e) {
             return [
                 'success' => false,
-                'message' => 'NIM atau username sudah digunakan, atau data tidak valid.'
+                'message' => 'NPM atau username sudah digunakan, atau data tidak valid.'
             ];
         }
     }
@@ -183,7 +190,10 @@ class MahasiswaController
         }
 
         try {
-            $this->user->update($id, $data);
+            // Program studi mahasiswa tetap mengikuti akun Admin
+            $data['prodi_id'] = $this->prodiId;
+
+            $this->user->update($id, $data, $this->prodiId);
 
             return [
                 'success' => true,
@@ -193,7 +203,7 @@ class MahasiswaController
         } catch (PDOException $e) {
             return [
                 'success' => false,
-                'message' => 'NIM atau username sudah digunakan, atau data tidak valid.'
+                'message' => 'NPM atau username sudah digunakan, atau data tidak valid.'
             ];
         }
     }
@@ -216,7 +226,7 @@ class MahasiswaController
         }
 
         try {
-            $this->user->delete($id);
+            $this->user->delete($id, $this->prodiId);
 
             return [
                 'success' => true,

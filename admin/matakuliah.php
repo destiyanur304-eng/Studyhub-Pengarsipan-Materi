@@ -7,9 +7,18 @@ require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../includes/functions.php';
 require_once __DIR__ . '/../controllers/mataKuliahController.php';
 
+// Memastikan pengguna yang masuk adalah Admin
 requireRole('admin');
 
-$controller = new MataKuliahController($pdo);
+// Mengambil prodi dari session Admin, bukan dari formulir
+$prodiId = (int) ($_SESSION['user']['prodi_id'] ?? 0);
+
+if ($prodiId <= 0) {
+    die('Akun Admin belum memiliki program studi.');
+}
+
+// Membuat controller sesuai prodi Admin
+$controller = new MataKuliahController($pdo, $prodiId);
 
 $pesan = '';
 $berhasil = false;
@@ -18,6 +27,7 @@ $editData = null;
 // Proses tambah, edit, dan hapus
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
+    // Memvalidasi token CSRF
     if (
         !isset($_POST['csrf_token'], $_SESSION['csrf_token']) ||
         !hash_equals($_SESSION['csrf_token'], $_POST['csrf_token'])
@@ -31,7 +41,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     } elseif (isset($_POST['ubah'])) {
 
-        $hasil = $controller->update($_POST['id'] ?? 0, $_POST);
+        $hasil = $controller->update(
+            $_POST['id'] ?? 0,
+            $_POST
+        );
 
     } elseif (isset($_POST['hapus'])) {
 
@@ -44,14 +57,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-// Mengambil data untuk diedit
+// Mengambil data mata kuliah untuk diedit
 if (isset($_GET['edit'])) {
     $editData = $controller->getById($_GET['edit']);
+
+    // Jika ID bukan milik prodi Admin
+    if (!$editData) {
+        $pesan = 'Data mata kuliah tidak ditemukan.';
+        $berhasil = false;
+    }
 }
 
-// Mengambil data mata kuliah dan program studi
+// Mengambil daftar mata kuliah dan identitas prodi Admin
 $matakuliah = $controller->index();
 $prodi = $controller->getProgramStudi();
+
+if (!$prodi) {
+    die('Data program studi Admin tidak ditemukan.');
+}
 
 $pageTitle = 'Data Mata Kuliah';
 
@@ -80,99 +103,76 @@ require_once __DIR__ . '/../includes/header.php';
 
         <?php endif; ?>
 
-        <!-- Form Tambah dan Edit dalam Pop-up -->
+        <!-- Form Tambah dan Edit Mata Kuliah -->
         <section class="content-card" data-modal="Tambah Mata Kuliah">
-
-            <h2>
-                <?= $editData ? 'Edit Mata Kuliah' : 'Tambah Mata Kuliah'; ?>
-            </h2>
+            <h2><?= $editData ? 'Edit Mata Kuliah' : 'Tambah Mata Kuliah'; ?></h2>
 
             <form method="POST">
 
-                <input type="hidden"
-                       name="csrf_token"
-                       value="<?= e($_SESSION['csrf_token']); ?>">
+                <!-- Token keamanan CSRF -->
+                <input
+                    type="hidden"
+                    name="csrf_token"
+                    value="<?= e($_SESSION['csrf_token']); ?>">
 
+                <!-- ID mata kuliah yang sedang diedit -->
                 <?php if ($editData): ?>
 
-                    <input type="hidden"
-                           name="id"
-                           value="<?= e($editData['id']); ?>">
+                    <input
+                        type="hidden"
+                        name="id"
+                        value="<?= e($editData['id']); ?>">
 
                 <?php endif; ?>
 
                 <label>Nama Mata Kuliah</label>
 
-                <input type="text"
-                       name="nama_mk"
-                       maxlength="150"
-                       placeholder="Masukkan nama mata kuliah"
-                       value="<?= e($editData['nama_mk'] ?? ''); ?>"
-                       required>
+                <input
+                    type="text"
+                    name="nama_mk"
+                    maxlength="150"
+                    placeholder="Masukkan nama mata kuliah"
+                    value="<?= e($editData['nama_mk'] ?? ''); ?>"
+                    required
+                >
 
+                <!-- Prodi ditentukan otomatis berdasarkan akun Admin -->
                 <label>Program Studi</label>
 
-                <select name="prodi_id" id="prodi_id" required>
-
-                    <option value="">Pilih Program Studi</option>
-
-                    <?php foreach ($prodi as $p): ?>
-
-                        <option
-                            value="<?= e($p['id']); ?>"
-                            data-semester="<?= e($p['jumlah_semester']); ?>"
-                            <?= isset($editData['prodi_id']) &&
-                                $editData['prodi_id'] == $p['id']
-                                ? 'selected' : ''; ?>>
-
-                            <?= e($p['nama_prodi']); ?>
-
-                        </option>
-
-                    <?php endforeach; ?>
-
-                </select>
+                <input
+                    type="text"
+                    value="<?= e($prodi['nama_prodi']); ?>"
+                    readonly>
 
                 <label>Semester</label>
-
                 <select name="semester" id="semester" required>
-
                     <option value="">Pilih Semester</option>
-
                 </select>
 
+                <!-- Tombol simpan atau batal -->
                 <?php if ($editData): ?>
 
-                    <button type="submit" name="ubah">
-                        Simpan Perubahan
-                    </button>
+                    <button type="submit" name="ubah">Simpan Perubahan</button>
 
-                    <a href="matakuliah.php" class="btn-secondary">
-                        Batal
-                    </a>
+                    <a href="matakuliah.php" class="btn-secondary">Batal</a>
 
                 <?php else: ?>
 
                     <button type="submit" name="tambah">
                         Tambah Mata Kuliah
                     </button>
-
                 <?php endif; ?>
-
             </form>
-
         </section>
 
         <!-- Daftar Mata Kuliah -->
         <section class="content-card"
-                 data-search="Cari mata kuliah atau program studi...">
+                 data-search="Cari mata kuliah...">
 
             <h2>Daftar Mata Kuliah</h2>
-
             <div class="table-wrapper">
 
                 <table>
-
                     <thead>
                         <tr>
                             <th>No</th>
@@ -190,49 +190,46 @@ require_once __DIR__ . '/../includes/header.php';
                         <?php foreach ($matakuliah as $index => $mk): ?>
 
                             <tr>
-
                                 <td><?= $index + 1; ?></td>
-
                                 <td><?= e($mk['nama_mk']); ?></td>
-
                                 <td><?= e($mk['nama_prodi']); ?></td>
-
                                 <td><?= e($mk['semester']); ?></td>
-
                                 <td>
 
                                     <div class="action-buttons">
 
-                                        <a href="matakuliah.php?edit=<?= e($mk['id']); ?>"
-                                           class="btn-edit">
+                                        <!-- Tombol edit -->
+                                        <a
+                                            href="matakuliah.php?edit=<?= e($mk['id']); ?>"
+                                            class="btn-edit">
                                             Edit
                                         </a>
 
-                                        <form method="POST"
-                                              onsubmit="return confirm('Yakin ingin menghapus mata kuliah ini? Materi yang terkait juga akan terhapus.');">
+                                        <!-- Form hapus -->
+                                        <form
+                                            method="POST"
+                                            onsubmit="return confirm('Yakin ingin menghapus mata kuliah ini? Materi yang terkait juga akan terhapus.');">
 
-                                            <input type="hidden"
-                                                   name="csrf_token"
-                                                   value="<?= e($_SESSION['csrf_token']); ?>">
+                                            <input
+                                                type="hidden"
+                                                name="csrf_token"
+                                                value="<?= e($_SESSION['csrf_token']); ?>">
 
-                                            <input type="hidden"
-                                                   name="id"
-                                                   value="<?= e($mk['id']); ?>">
+                                            <input
+                                                type="hidden"
+                                                name="id"
+                                                value="<?= e($mk['id']); ?>">
 
-                                            <button type="submit"
-                                                    name="hapus"
-                                                    class="btn-danger">
+                                            <button
+                                                type="submit"
+                                                name="hapus"
+                                                class="btn-danger">
                                                 Hapus
                                             </button>
-
                                         </form>
-
                                     </div>
-
                                 </td>
-
                             </tr>
-
                         <?php endforeach; ?>
 
                     <?php else: ?>
@@ -246,32 +243,26 @@ require_once __DIR__ . '/../includes/header.php';
                     <?php endif; ?>
 
                     </tbody>
-
                 </table>
-
             </div>
-
         </section>
-
     </main>
-
 </div>
 
 <script>
-const prodiSelect = document.getElementById('prodi_id');
-const semesterSelect = document.getElementById('semester');
 
+// Mengambil jumlah semester maksimal dari prodi Admin
+const jumlahSemester = <?= (int) $prodi['jumlah_semester']; ?>;
+
+// Semester yang sedang diedit
 const semesterAwal = <?= json_encode(
     $editData ? (int) $editData['semester'] : 0
 ); ?>;
 
+const semesterSelect = document.getElementById('semester');
+
+// Mengisi pilihan semester sesuai prodi Admin
 function perbaruiSemester(nilaiTerpilih = 0) {
-
-    const opsi = prodiSelect.options[prodiSelect.selectedIndex];
-
-    const jumlahSemester = opsi
-        ? parseInt(opsi.dataset.semester || '0', 10)
-        : 0;
 
     semesterSelect.innerHTML =
         '<option value="">Pilih Semester</option>';
@@ -291,10 +282,7 @@ function perbaruiSemester(nilaiTerpilih = 0) {
     }
 }
 
-prodiSelect.addEventListener('change', function () {
-    perbaruiSemester(0);
-});
-
+// Menampilkan semester saat halaman dibuka
 perbaruiSemester(semesterAwal);
 </script>
 

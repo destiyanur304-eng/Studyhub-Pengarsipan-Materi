@@ -6,23 +6,29 @@ class MateriController
 {
     private $model;
     private $pdo;
+    private $prodiId;
 
-    public function __construct($pdo)
+    // Membuat model dengan batas program studi Admin.
+    public function __construct($pdo, $prodiId)
     {
         $this->pdo = $pdo;
-        $this->model = new Materi($pdo);
+        $this->prodiId = (int) $prodiId;
+        $this->model = new Materi($pdo, $this->prodiId);
     }
 
+    // Mengambil daftar materi sesuai prodi Admin.
     public function index()
     {
         return $this->model->getAll();
     }
 
+    // Mengambil detail materi sesuai prodi Admin.
     public function show($id)
     {
         return $this->model->getById($id);
     }
 
+    // Mengambil mata kuliah sesuai prodi Admin.
     public function getMataKuliah()
     {
         return $this->model->getMataKuliah();
@@ -38,6 +44,7 @@ class MateriController
         return $this->model->getKategori();
     }
 
+    // Menambahkan satu materi.
     public function store($data)
     {
         $hasil = $this->storeValidation($data);
@@ -51,7 +58,7 @@ class MateriController
 
         try {
             $this->model->create($data);
-        } catch (PDOException $e) {
+        } catch (Exception $e) {
             return [
                 'success' => false,
                 'message' => 'Materi gagal disimpan. Pastikan mata kuliah dan kategori masih tersedia.'
@@ -64,7 +71,7 @@ class MateriController
         ];
     }
 
-    // Tambah banyak materi sekaligus
+    // Menambahkan banyak materi sekaligus.
     public function storeBanyak($data)
     {
         $kembali = function ($pesan, $galat = []) {
@@ -85,6 +92,7 @@ class MateriController
             ? $data['daftar']
             : '';
 
+        // Memvalidasi mata kuliah, tahun, dan data utama.
         if (
             !filter_var($mkId, FILTER_VALIDATE_INT) ||
             (int) $mkId <= 0 ||
@@ -93,6 +101,11 @@ class MateriController
             (int) $tahun > 2155
         ) {
             return $kembali('Mata kuliah atau tahun arsip tidak valid.');
+        }
+
+        // Memastikan mata kuliah berasal dari prodi Admin.
+        if (!$this->model->mataKuliahMilikProdi($mkId)) {
+            return $kembali('Mata kuliah bukan milik program studi Admin.');
         }
 
         if (
@@ -111,17 +124,8 @@ class MateriController
             return $kembali('Daftar materi masih kosong.');
         }
 
-        $cek = $this->pdo->prepare(
-            "SELECT COUNT(*) FROM mata_kuliah WHERE id = ?"
-        );
-        $cek->execute([$mkId]);
-
-        if ((int) $cek->fetchColumn() === 0) {
-            return $kembali('Mata kuliah tidak ditemukan.');
-        }
-
+        // Membatasi jumlah materi maksimal 100.
         $baris = preg_split('/\R/', $daftar);
-
         $terisi = 0;
 
         foreach ($baris as $teks) {
@@ -138,6 +142,7 @@ class MateriController
         $galat = [];
         $dipakai = [];
 
+        // Memeriksa format dan validasi setiap baris.
         foreach ($baris as $i => $teks) {
 
             $teks = trim($teks);
@@ -176,6 +181,7 @@ class MateriController
                 continue;
             }
 
+            // Mencegah judul duplikat dalam daftar input.
             $kunci = mb_strtolower($judul);
 
             if (isset($dipakai[$kunci])) {
@@ -183,6 +189,7 @@ class MateriController
                 continue;
             }
 
+            // Mencegah judul yang sudah tersimpan terdaftar kembali.
             if ($this->model->judulAda($mkId, $tahun, $kategoriId, $judul)) {
                 $galat[] = 'Baris ' . $no . ': materi dengan judul ini sudah ada pada mata kuliah, tahun, dan kategori yang sama.';
                 continue;
@@ -208,6 +215,7 @@ class MateriController
             return $kembali('Tidak ada materi yang dapat disimpan.');
         }
 
+        // Menyimpan seluruh materi dalam satu transaksi.
         try {
             $this->pdo->beginTransaction();
 
@@ -225,7 +233,7 @@ class MateriController
 
             $this->pdo->commit();
 
-        } catch (PDOException $e) {
+        } catch (Exception $e) {
 
             if ($this->pdo->inTransaction()) {
                 $this->pdo->rollBack();
@@ -244,7 +252,7 @@ class MateriController
         ];
     }
 
-    // Mengubah materi
+    // Mengubah materi yang dimiliki prodi Admin.
     public function update($id, $data)
     {
         if (!filter_var($id, FILTER_VALIDATE_INT) || $id <= 0) {
@@ -272,7 +280,7 @@ class MateriController
 
         try {
             $this->model->update($id, $data);
-        } catch (PDOException $e) {
+        } catch (Exception $e) {
             return [
                 'success' => false,
                 'message' => 'Materi gagal diperbarui. Pastikan mata kuliah dan kategori masih tersedia.'
@@ -285,7 +293,7 @@ class MateriController
         ];
     }
 
-    // Validasi data tambah dan edit
+    // Validasi data tambah dan edit.
     private function storeValidation($data)
     {
         $wajib = [
@@ -322,6 +330,23 @@ class MateriController
             ];
         }
 
+        // Memastikan mata kuliah termasuk prodi Admin.
+        if (!$this->model->mataKuliahMilikProdi($data['mata_kuliah_id'])) {
+            return [
+                'success' => false,
+                'message' => 'Mata kuliah bukan milik program studi Admin.'
+            ];
+        }
+
+        if (
+            mb_strlen(trim($data['judul'])) > 150
+        ) {
+            return [
+                'success' => false,
+                'message' => 'Judul materi maksimal 150 karakter.'
+            ];
+        }
+
         if (
             !filter_var($data['kategori_id'], FILTER_VALIDATE_INT) ||
             (int) $data['kategori_id'] <= 0 ||
@@ -333,6 +358,7 @@ class MateriController
             ];
         }
 
+        // Memastikan jenis berkas hanya PDF atau PPT.
         if (!in_array($data['jenis_berkas'], ['PDF', 'PPT'], true)) {
             return [
                 'success' => false,
@@ -353,7 +379,7 @@ class MateriController
         ];
     }
 
-    // Validasi tautan Google Drive/Docs
+    // Validasi tautan Google Drive/Docs.
     private function linkDriveValid($link)
     {
         if (!is_string($link) || !filter_var($link, FILTER_VALIDATE_URL)) {
@@ -396,7 +422,7 @@ class MateriController
         return false;
     }
 
-    // Menghapus materi
+    // Menghapus materi yang dimiliki prodi Admin.
     public function destroy($id)
     {
         if (!filter_var($id, FILTER_VALIDATE_INT) || $id <= 0) {
@@ -415,7 +441,7 @@ class MateriController
 
         try {
             $this->model->delete($id);
-        } catch (PDOException $e) {
+        } catch (Exception $e) {
             return [
                 'success' => false,
                 'message' => 'Materi gagal dihapus.'
@@ -428,7 +454,7 @@ class MateriController
         ];
     }
 
-    // Pencarian dan filter arsip
+    // Pencarian dan filter arsip.
     public function search($filters)
     {
         return $this->model->search(

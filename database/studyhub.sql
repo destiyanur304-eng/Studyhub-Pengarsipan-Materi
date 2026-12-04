@@ -527,6 +527,44 @@ BEGIN
             CONCAT('Menghapus koleksi pribadi: ', OLD.nama_file_asli));
 END$$
 
+-- Menambahkan kolom role dan prodi_id
+ALTER TABLE users
+ADD COLUMN role ENUM('admin') NOT NULL DEFAULT 'admin',
+ADD COLUMN prodi_id INT NULL;
+
+-- Menghubungkan akun Admin dengan tabel program_studi
+ALTER TABLE users
+ADD CONSTRAINT fk_users_prodi
+FOREIGN KEY (prodi_id) REFERENCES program_studi(id)
+ON UPDATE CASCADE
+ON DELETE RESTRICT;
+
+-- update users admin menjadi admin MI
+UPDATE users
+SET nama = 'Admin MI',
+    username = 'admin',
+    role = 'admin',
+    prodi_id = 1
+WHERE id = 1;
+
+-- menambahkan admin
+INSERT INTO users (nama, username, password, role, prodi_id)
+VALUES
+(
+    'Admin IK',
+    'admin_ik',
+    'Passhword setiap akun disimpan dalam bentuk hash',
+    'admin',
+    2
+),
+(
+    'Admin SI',
+    'admin_si',
+    'Passhword setiap akun disimpan dalam bentuk hash',
+    'admin',
+    3
+);
+
 -- Pengecekan akhir tabel & trigger
 SHOW TABLES;
 SHOW TRIGGERS;

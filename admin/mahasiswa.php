@@ -9,7 +9,14 @@ require_once __DIR__ . '/../controllers/mahasiswaController.php';
 
 requireRole('admin');
 
-$controller = new MahasiswaController($pdo);
+$prodiId = (int) ($_SESSION['user']['prodi_id'] ?? 0);
+
+if ($prodiId <= 0) {
+    die('Akun Admin belum terhubung dengan program studi.');
+}
+
+// Membuat objek MahasiswaController sesuai prodi admin
+$controller = new MahasiswaController($pdo, $prodiId);
 
 // Token keamanan
 if (empty($_SESSION['csrf_token'])) {
@@ -22,7 +29,7 @@ $berhasil = $_SESSION['flash_success'] ?? false;
 
 unset($_SESSION['flash_message'], $_SESSION['flash_success']);
 
-// Proses form
+// Proses tambah, edit, hapus
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if (
@@ -70,9 +77,28 @@ if (isset($_GET['edit'])) {
     }
 }
 
-// Data tabel
+// mengambil data tabel
 $mahasiswa = $controller->index();
-$prodi = $controller->getProgramStudi();
+
+// Mengambil informasi prodi admin
+$daftarProdi = $controller->getProgramStudi();
+
+$prodi = null;
+
+foreach ($daftarProdi as $p) {
+    if ((int) $p['id'] === $prodiId) {
+        $prodi = $p;
+        break;
+    }
+}
+
+// Memastikan prodi admin tersedia
+if (!$prodi) {
+    die('Data program studi Admin tidak ditemukan.');
+}
+
+// Mengambil jumlah semester prodi admin
+$jumlahSemester = (int) $prodi['jumlah_semester'];
 
 $pageTitle = 'Data Mahasiswa';
 
@@ -163,26 +189,13 @@ require_once __DIR__ . '/../includes/header.php';
 
                 <label>Program Studi</label>
 
-                <select name="prodi_id" id="prodi_id" required>
+                <input type="text"
+                       value="<?= e($prodi['nama_prodi']); ?>"
+                       readonly>
 
-                    <option value="">Pilih Program Studi</option>
-
-                    <?php foreach ($prodi as $p): ?>
-
-                        <option
-                            value="<?= e($p['id']); ?>"
-                            data-semester="<?= e($p['jumlah_semester']); ?>"
-                            <?= isset($editData['prodi_id']) &&
-                                $editData['prodi_id'] == $p['id']
-                                ? 'selected' : ''; ?>>
-
-                            <?= e($p['nama_prodi']); ?>
-
-                        </option>
-
-                    <?php endforeach; ?>
-
-                </select>
+                <input type="hidden"
+                       name="prodi_id"
+                       value="<?= e($prodiId); ?>">
 
                 <label>Semester</label>
 
@@ -205,9 +218,7 @@ require_once __DIR__ . '/../includes/header.php';
                     <button type="submit" name="tambah">
                         Tambah Mahasiswa
                     </button>
-
                 <?php endif; ?>
-
             </form>
 
         </section>
@@ -219,9 +230,7 @@ require_once __DIR__ . '/../includes/header.php';
             <h2>Daftar Mahasiswa</h2>
 
             <div class="table-wrapper">
-
                 <table>
-
                     <thead>
                         <tr>
                             <th>No</th>
@@ -272,9 +281,7 @@ require_once __DIR__ . '/../includes/header.php';
                                                     class="btn-danger">
                                                 Hapus
                                             </button>
-
                                         </form>
-
                                     </div>
                                 </td>
                             </tr>
@@ -292,32 +299,22 @@ require_once __DIR__ . '/../includes/header.php';
                     <?php endif; ?>
 
                     </tbody>
-
                 </table>
-
             </div>
-
         </section>
-
     </main>
-
 </div>
 
 <script>
-const prodiSelect = document.getElementById('prodi_id');
 const semesterSelect = document.getElementById('semester');
+
+const jumlahSemester = <?= json_encode($jumlahSemester); ?>;
 
 const semesterAwal = <?= json_encode(
     $editData ? (int) $editData['semester'] : 0
 ); ?>;
 
 function perbaruiSemester(nilaiTerpilih = 0) {
-
-    const opsi = prodiSelect.options[prodiSelect.selectedIndex];
-
-    const jumlahSemester = opsi
-        ? parseInt(opsi.dataset.semester || '0', 10)
-        : 0;
 
     semesterSelect.innerHTML =
         '<option value="">Pilih Semester</option>';
@@ -336,10 +333,6 @@ function perbaruiSemester(nilaiTerpilih = 0) {
         semesterSelect.appendChild(option);
     }
 }
-
-prodiSelect.addEventListener('change', function () {
-    perbaruiSemester(0);
-});
 
 perbaruiSemester(semesterAwal);
 </script>

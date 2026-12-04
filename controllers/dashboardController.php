@@ -9,25 +9,42 @@ class DashboardController
         $this->pdo = $pdo;
     }
 
-    // Statistik untuk dashboard admin
-    public function getAdminStats()
+    // Statistik untuk dashboard admin sesuai program studi
+    public function getAdminStats($prodiId)
     {
-        $mahasiswa = $this->pdo->query(
-            "SELECT COUNT(*) FROM mahasiswa"
-        )->fetchColumn();
+        $queryMahasiswa = $this->pdo->prepare(
+            "SELECT COUNT(*)
+             FROM mahasiswa
+             WHERE prodi_id = ?"
+        );
+        $queryMahasiswa->execute([$prodiId]);
 
-        $matakuliah = $this->pdo->query(
-            "SELECT COUNT(*) FROM mata_kuliah"
-        )->fetchColumn();
+        $queryMataKuliah = $this->pdo->prepare(
+            "SELECT COUNT(*)
+             FROM mata_kuliah
+             WHERE prodi_id = ?"
+        );
+        $queryMataKuliah->execute([$prodiId]);
 
-        $materi = $this->pdo->query(
-            "SELECT COUNT(*) FROM materi"
-        )->fetchColumn();
+        $queryMateri = $this->pdo->prepare(
+            "SELECT COUNT(*)
+             FROM materi m
+             JOIN mata_kuliah mk ON m.mata_kuliah_id = mk.id
+             WHERE mk.prodi_id = ?"
+        );
+        $queryMateri->execute([$prodiId]);
 
-        $ulasan = $this->pdo->query(
-            "SELECT COUNT(*) FROM ulasan_materi"
-        )->fetchColumn();
+        // Ulasan dihitung berdasarkan prodi pemilik materi
+        $queryUlasan = $this->pdo->prepare(
+            "SELECT COUNT(*)
+             FROM ulasan_materi u
+             JOIN materi m ON u.materi_id = m.id
+             JOIN mata_kuliah mk ON m.mata_kuliah_id = mk.id
+             WHERE mk.prodi_id = ?"
+        );
+        $queryUlasan->execute([$prodiId]);
 
+        // Statistik forum tetap mencakup seluruh program studi
         $postingan = $this->pdo->query(
             "SELECT COUNT(*) FROM forum_postingan"
         )->fetchColumn();
@@ -37,10 +54,10 @@ class DashboardController
         )->fetchColumn();
 
         return [
-            'mahasiswa' => $mahasiswa,
-            'matakuliah' => $matakuliah,
-            'materi' => $materi,
-            'ulasan' => $ulasan,
+            'mahasiswa' => $queryMahasiswa->fetchColumn(),
+            'matakuliah' => $queryMataKuliah->fetchColumn(),
+            'materi' => $queryMateri->fetchColumn(),
+            'ulasan' => $queryUlasan->fetchColumn(),
             'postingan' => $postingan,
             'balasan' => $balasan
         ];

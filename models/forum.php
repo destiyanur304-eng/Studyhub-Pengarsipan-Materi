@@ -27,12 +27,13 @@ class Forum
                 ) b ON b.postingan_id = p.id";
     }
 
-    // Daftar postingan pada program studi tertentu
-    public function getDaftar($prodiId, $filters = [])
+    // Daftar seluruh postingan dari mahasiswa lintas program studi
+    public function getDaftar($prodiId = null, $filters = [])
     {
-        $sql = $this->selectDasar() . " WHERE mh.prodi_id = ?";
+        // Forum dapat diakses bersama tanpa membatasi prodi penulis
+        $sql = $this->selectDasar() . " WHERE 1 = 1";
 
-        $params = [(int) $prodiId];
+        $params = [];
 
         if (!empty($filters['keyword'])) {
             $sql .= " AND (p.judul LIKE ? OR p.isi LIKE ?)";

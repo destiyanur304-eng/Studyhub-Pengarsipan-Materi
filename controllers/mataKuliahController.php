@@ -6,40 +6,43 @@ class MataKuliahController
 {
     private $model;
 
-    public function __construct($pdo)
+    // Menghubungkan model dengan prodi Admin yang sedang login
+    public function __construct($pdo, $prodiId)
     {
-        $this->model = new MataKuliah($pdo);
+        $this->model = new MataKuliah($pdo, $prodiId);
     }
 
+    // Mengambil daftar mata kuliah milik Admin
     public function index()
     {
         return $this->model->getAll();
     }
 
+    // Mengambil detail mata kuliah milik Admin
     public function getById($id)
     {
         return $this->model->getById($id);
     }
 
+    // Mengambil identitas prodi Admin
     public function getProgramStudi()
     {
         return $this->model->getProgramStudi();
     }
 
+    // Memvalidasi input mata kuliah
     private function validasi($data)
     {
         $nama = trim($data['nama_mk'] ?? '');
-        $prodiId = $data['prodi_id'] ?? '';
-        $semester = $data['semester'] ?? '';
+        $semester = filter_var(
+            $data['semester'] ?? '',
+            FILTER_VALIDATE_INT
+        );
 
-        if (
-            $nama === '' ||
-            !filter_var($prodiId, FILTER_VALIDATE_INT) ||
-            !filter_var($semester, FILTER_VALIDATE_INT)
-        ) {
+        if ($nama === '' || $semester === false) {
             return [
                 'success' => false,
-                'message' => 'Semua data mata kuliah wajib diisi dengan benar.'
+                'message' => 'Nama mata kuliah dan semester wajib diisi dengan benar.'
             ];
         }
 
@@ -50,19 +53,23 @@ class MataKuliahController
             ];
         }
 
-        if ($prodiId <= 0 || $semester < 1) {
+        if ($semester < 1) {
             return [
                 'success' => false,
-                'message' => 'Program studi atau semester tidak valid.'
+                'message' => 'Semester tidak valid.'
             ];
         }
 
-        $maksSemester = $this->model->getJumlahSemesterProdi($prodiId);
+        // Memeriksa batas semester prodi Admin
+        $maksSemester = $this->model->getJumlahSemesterProdi();
 
-        if ($maksSemester === false) {
+        if (
+            $maksSemester === false ||
+            $maksSemester === null
+        ) {
             return [
                 'success' => false,
-                'message' => 'Program studi tidak ditemukan.'
+                'message' => 'Program studi Admin tidak ditemukan.'
             ];
         }
 
@@ -79,6 +86,7 @@ class MataKuliahController
         ];
     }
 
+    // Menambahkan mata kuliah
     public function store($data)
     {
         $hasil = $this->validasi($data);
@@ -102,6 +110,7 @@ class MataKuliahController
         ];
     }
 
+    // Memperbarui mata kuliah milik Admin
     public function update($id, $data)
     {
         if (
@@ -136,6 +145,7 @@ class MataKuliahController
         ];
     }
 
+    // Menghapus mata kuliah milik Admin
     public function destroy($id)
     {
         if (

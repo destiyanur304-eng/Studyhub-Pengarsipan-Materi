@@ -9,8 +9,19 @@ require_once __DIR__ . '/../controllers/dashboardController.php';
 
 requireRole('admin');
 
+// Mengambil ID program studi berdasarkan akun Admin yang sedang login
+$prodiId = (int) ($_SESSION['user']['prodi_id'] ?? 0);
+
+// Memastikan akun Admin sudah terhubung dengan program studi
+if ($prodiId <= 0) {
+    die('Akun Admin belum terhubung dengan program studi.');
+}
+
+// Membuat objek DashboardController
 $controller = new DashboardController($pdo);
-$stats = $controller->getAdminStats();
+
+// Mengambil statistik dashboard sesuai program studi Admin
+$stats = $controller->getAdminStats($prodiId);
 
 $pageTitle = 'Dashboard Admin';
 

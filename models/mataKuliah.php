@@ -3,12 +3,15 @@
 class MataKuliah
 {
     private $pdo;
+    private $prodiId;
 
-    public function __construct($pdo)
+    public function __construct($pdo, $prodiId)
     {
         $this->pdo = $pdo;
+        $this->prodiId = (int) $prodiId;
     }
 
+    // Mengambil seluruh mata kuliah milik prodi Admin yang login
     public function getAll()
     {
         $query = $this->pdo->prepare(
@@ -19,27 +22,35 @@ class MataKuliah
              FROM mata_kuliah
              JOIN program_studi
                 ON mata_kuliah.prodi_id = program_studi.id
-             ORDER BY program_studi.nama_prodi ASC,
-                      mata_kuliah.semester ASC,
+             WHERE mata_kuliah.prodi_id = ?
+             ORDER BY mata_kuliah.semester ASC,
                       mata_kuliah.nama_mk ASC"
         );
 
-        $query->execute();
+        $query->execute([$this->prodiId]);
 
         return $query->fetchAll(PDO::FETCH_ASSOC);
     }
 
+    // Mengambil satu mata kuliah berdasarkan ID dan prodi Admin
     public function getById($id)
     {
         $query = $this->pdo->prepare(
-            "SELECT * FROM mata_kuliah WHERE id = ?"
+            "SELECT *
+             FROM mata_kuliah
+             WHERE id = ? AND prodi_id = ?
+             LIMIT 1"
         );
 
-        $query->execute([$id]);
+        $query->execute([
+            (int) $id,
+            $this->prodiId
+        ]);
 
         return $query->fetch(PDO::FETCH_ASSOC);
     }
 
+    // Menambahkan mata kuliah ke prodi Admin yang login
     public function create($data)
     {
         $query = $this->pdo->prepare(
@@ -50,52 +61,60 @@ class MataKuliah
 
         return $query->execute([
             trim($data['nama_mk']),
-            (int) $data['prodi_id'],
+            $this->prodiId,
             (int) $data['semester']
         ]);
     }
 
+    // Memperbarui mata kuliah milik prodi Admin
     public function update($id, $data)
     {
         $query = $this->pdo->prepare(
             "UPDATE mata_kuliah
              SET nama_mk = ?,
-                 prodi_id = ?,
                  semester = ?
-             WHERE id = ?"
+             WHERE id = ? AND prodi_id = ?"
         );
 
         return $query->execute([
             trim($data['nama_mk']),
-            (int) $data['prodi_id'],
             (int) $data['semester'],
-            (int) $id
+            (int) $id,
+            $this->prodiId
         ]);
     }
 
+    // Menghapus mata kuliah milik prodi Admin
     public function delete($id)
     {
         $query = $this->pdo->prepare(
-            "DELETE FROM mata_kuliah WHERE id = ?"
+            "DELETE FROM mata_kuliah
+             WHERE id = ? AND prodi_id = ?"
         );
 
-        return $query->execute([(int) $id]);
+        return $query->execute([
+            (int) $id,
+            $this->prodiId
+        ]);
     }
 
+    // Mengambil identitas prodi Admin yang sedang login
     public function getProgramStudi()
     {
         $query = $this->pdo->prepare(
             "SELECT id, nama_prodi, jumlah_semester
              FROM program_studi
-             ORDER BY nama_prodi ASC"
+             WHERE id = ?
+             LIMIT 1"
         );
 
-        $query->execute();
+        $query->execute([$this->prodiId]);
 
-        return $query->fetchAll(PDO::FETCH_ASSOC);
+        return $query->fetch(PDO::FETCH_ASSOC);
     }
 
-    public function getJumlahSemesterProdi($prodiId)
+    // Mengambil jumlah semester dari prodi Admin
+    public function getJumlahSemesterProdi($prodiId = null)
     {
         $query = $this->pdo->prepare(
             "SELECT jumlah_semester
@@ -104,7 +123,7 @@ class MataKuliah
              LIMIT 1"
         );
 
-        $query->execute([(int) $prodiId]);
+        $query->execute([$this->prodiId]);
 
         return $query->fetchColumn();
     }

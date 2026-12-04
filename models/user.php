@@ -10,7 +10,7 @@ class User
     }
 
     // Mengambil seluruh data mahasiswa
-    public function getAllMahasiswa()
+    public function getAllMahasiswa($prodiId)
     {
         $query = $this->pdo->prepare(
             "SELECT
@@ -20,30 +20,34 @@ class User
              FROM mahasiswa
              JOIN program_studi
                 ON mahasiswa.prodi_id = program_studi.id
+             WHERE mahasiswa.prodi_id = ?
              ORDER BY mahasiswa.nama ASC"
         );
 
-        $query->execute();
+        $query->execute([(int) $prodiId]);
 
         return $query->fetchAll(PDO::FETCH_ASSOC);
     }
 
     // Mengambil mahasiswa berdasarkan ID
-    public function getById($id)
+    public function getById($id, $prodiId)
     {
         $query = $this->pdo->prepare(
             "SELECT *
              FROM mahasiswa
-             WHERE id = ?
+             WHERE id = ? AND prodi_id = ?
              LIMIT 1"
         );
 
-        $query->execute([(int) $id]);
+        $query->execute([
+            (int) $id,
+            (int) $prodiId
+        ]);
 
         return $query->fetch(PDO::FETCH_ASSOC);
     }
 
-    // Mengambil seluruh program studi
+    // Mengambil seluruh prodi
     public function getProgramStudi()
     {
         $query = $this->pdo->prepare(
@@ -57,7 +61,7 @@ class User
         return $query->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    // Mengambil batas semester berdasarkan program studi
+    // Mengambil batas semester berdasarkan prodi
     public function getJumlahSemesterProdi($prodiId)
     {
         $query = $this->pdo->prepare(
@@ -69,7 +73,9 @@ class User
 
         $query->execute([(int) $prodiId]);
 
-        return $query->fetchColumn();
+        $hasil = $query->fetchColumn();
+
+        return $hasil === false ? false : (int) $hasil;
     }
 
     // Menambahkan mahasiswa
@@ -82,13 +88,13 @@ class User
 
         $query = $this->pdo->prepare(
             "INSERT INTO mahasiswa
-                (nama, nim, username, password, prodi_id, semester)
+                (nama, npm, username, password, prodi_id, semester)
              VALUES (?, ?, ?, ?, ?, ?)"
         );
 
         return $query->execute([
             trim($data['nama']),
-            trim($data['nim']),
+            trim($data['npm']),
             trim($data['username']),
             $password,
             (int) $data['prodi_id'],
@@ -97,7 +103,7 @@ class User
     }
 
     // Mengubah data mahasiswa
-    public function update($id, $data)
+    public function update($id, $data, $prodiId)
     {
         if (trim($data['password'] ?? '') !== '') {
 
@@ -109,52 +115,54 @@ class User
             $query = $this->pdo->prepare(
                 "UPDATE mahasiswa
                  SET nama = ?,
-                     nim = ?,
+                     npm = ?,
                      username = ?,
                      password = ?,
-                     prodi_id = ?,
                      semester = ?
-                 WHERE id = ?"
+                 WHERE id = ? AND prodi_id = ?"
             );
 
             return $query->execute([
                 trim($data['nama']),
-                trim($data['nim']),
+                trim($data['npm']),
                 trim($data['username']),
                 $password,
-                (int) $data['prodi_id'],
                 (int) $data['semester'],
-                (int) $id
+                (int) $id,
+                (int) $prodiId
             ]);
         }
 
         $query = $this->pdo->prepare(
             "UPDATE mahasiswa
              SET nama = ?,
-                 nim = ?,
+                 npm = ?,
                  username = ?,
-                 prodi_id = ?,
                  semester = ?
-             WHERE id = ?"
+             WHERE id = ? AND prodi_id = ?"
         );
 
         return $query->execute([
             trim($data['nama']),
-            trim($data['nim']),
+            trim($data['npm']),
             trim($data['username']),
-            (int) $data['prodi_id'],
             (int) $data['semester'],
-            (int) $id
+            (int) $id,
+            (int) $prodiId
         ]);
     }
 
     // Menghapus mahasiswa
-    public function delete($id)
+    public function delete($id, $prodiId)
     {
         $query = $this->pdo->prepare(
-            "DELETE FROM mahasiswa WHERE id = ?"
+            "DELETE FROM mahasiswa
+             WHERE id = ? AND prodi_id = ?"
         );
 
-        return $query->execute([(int) $id]);
+        return $query->execute([
+            (int) $id,
+            (int) $prodiId
+        ]);
     }
 }

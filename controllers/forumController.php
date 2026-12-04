@@ -47,19 +47,17 @@ class ForumController
         return $this->forum->getDaftar($prodiId, $filters);
     }
 
-    // Detail postingan; null bila tidak ada atau beda program studi
-    public function show($id, $prodiId)
+    // Detail postingan; dapat diakses oleh mahasiswa lintas program studi
+    public function show($id, $prodiId = null)
     {
         if (!filter_var($id, FILTER_VALIDATE_INT) || $id <= 0) {
             return null;
         }
 
+        // Mengambil postingan tanpa membatasi program studi penulis
         $postingan = $this->forum->getById($id);
 
-        if (
-            !$postingan ||
-            (int) $postingan['prodi_penulis'] !== (int) $prodiId
-        ) {
+        if (!$postingan) {
             return null;
         }
 
@@ -132,7 +130,7 @@ class ForumController
             'mata_kuliah_id' => $mkId,
             'kategori'       => $kategori,
             'judul'          => $judul,
-            'isi'            => $isi
+            'isi'             => $isi
         ]);
 
         return [

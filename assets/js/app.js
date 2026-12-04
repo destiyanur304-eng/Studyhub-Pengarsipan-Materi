@@ -4,7 +4,7 @@ document.addEventListener("DOMContentLoaded", function () {
     document.querySelectorAll('form[action*="logout.php"]').forEach(function (form) {
         form.addEventListener("submit", function (event) {
             if (!confirm("Apakah kamu yakin ingin keluar dari StudyHub?")) {
-                event.preventDefault();
+                event.preventDefault(); //membatalkan pengiriman form jika batal
             }
         });
     });
@@ -46,10 +46,10 @@ document.addEventListener("DOMContentLoaded", function () {
     /* ---------- Pop-up (modal) untuk form tambah/edit ---------- */
     document.querySelectorAll("[data-modal]").forEach(function (card) {
 
-        const title = card.dataset.modal;
+        const title = card.dataset.modal; //mengecek apakah mengandung paramater untuk menentukan mode edit
         const sedangEdit = new URLSearchParams(window.location.search).has("edit");
 
-        const overlay = document.createElement("div");
+        const overlay = document.createElement("div"); //membuat elemen bg gelap dan tompol clos
         overlay.className = "modal-overlay";
 
         const closeBtn = document.createElement("button");
@@ -57,19 +57,19 @@ document.addEventListener("DOMContentLoaded", function () {
         closeBtn.className = "modal-close";
         closeBtn.setAttribute("aria-label", "Tutup");
         closeBtn.innerHTML = "&times;";
-
+        //memindahkan card agar tampil sebagai popup
         card.classList.add("modal-box");
         card.prepend(closeBtn);
         card.parentNode.insertBefore(overlay, card);
-        overlay.appendChild(card);
-
+        overlay.appendChild(card); 
+        //menampilkan popup
         function buka() {
             overlay.classList.add("show");
             document.body.classList.add("modal-open");
         }
 
         function tutup() {
-            // Mode edit: kembali ke halaman tanpa ?edit
+            // Mode edit: kembali ke halaman tanpa edit
             if (sedangEdit) {
                 window.location.href = window.location.pathname;
                 return;
@@ -78,7 +78,7 @@ document.addEventListener("DOMContentLoaded", function () {
             document.body.classList.remove("modal-open");
         }
 
-        // Tombol "+ Tambah ..." diletakkan di atas daftar (samping kolom cari)
+        //mmebuat tombol "+ tambah mata kuliah" dan klik membuka popup
         const openBtn = document.createElement("button");
         openBtn.type = "button";
         openBtn.className = "btn-open-modal";
@@ -92,16 +92,16 @@ document.addEventListener("DOMContentLoaded", function () {
             if (topbar) {
                 topbar.appendChild(openBtn);
             }
-        }
-
+        } 
+        //mnutup tombol closs diklik
         closeBtn.addEventListener("click", tutup);
-
+        //menutup modal saat klik area gelap
         overlay.addEventListener("click", function (event) {
             if (event.target === overlay) {
                 tutup();
             }
         });
-
+        //menutup modal saat ditekan pda kyboard esc
         document.addEventListener("keydown", function (event) {
             if (event.key === "Escape" && overlay.classList.contains("show")) {
                 tutup();
@@ -119,17 +119,17 @@ document.addEventListener("DOMContentLoaded", function () {
         form.addEventListener("submit", function (event) {
 
             const errors = [];
-
-            const nim = form.querySelector('[name="nim"]');
-            if (nim && !/^[0-9]+$/.test(nim.value.trim())) {
-                errors.push("NIM hanya boleh berisi angka.");
+            //memastikan input npm hanya berisi 10 angka
+            const npm = form.querySelector('[name="npm"]');
+            if (npm && !/^[0-9]+$/.test(npm.value.trim())) {
+                errors.push("NPM hanya boleh berisi angka.");
             }
 
             const password = form.querySelector('[name="password"]');
             if (password && password.value !== "" && password.value.length < 8) {
                 errors.push("Password minimal 8 karakter.");
             }
-
+            //memastikan link valid dengan protokol http
             const link = form.querySelector('[name="link_drive"]');
             if (link) {
                 try {
@@ -141,7 +141,7 @@ document.addEventListener("DOMContentLoaded", function () {
                     errors.push("Tautan Google Drive harus berupa URL yang valid (http/https).");
                 }
             }
-
+            //memastikan tahun arsip
             const tahun = form.querySelector('[name="tahun_arsip"]');
             if (tahun && tahun.tagName === "INPUT" && tahun.type !== "hidden") {
                 const t = parseInt(tahun.value, 10);
@@ -149,7 +149,7 @@ document.addEventListener("DOMContentLoaded", function () {
                     errors.push("Tahun arsip tidak valid.");
                 }
             }
-
+            //jika ada pesan error, batalkan submit dan menampilkan peringatan
             if (errors.length > 0) {
                 event.preventDefault();
                 alert(errors.join("\n"));

@@ -7,6 +7,14 @@ require_once __DIR__ . '/../includes/functions.php';
 
 requireRole('admin');
 
+// Mengambil ID program studi berdasarkan akun Admin yang sedang login
+$prodiId = (int) ($_SESSION['user']['prodi_id'] ?? 0);
+
+// Memastikan akun Admin sudah terhubung dengan program studi
+if ($prodiId <= 0) {
+    die('Akun Admin belum terhubung dengan program studi.');
+}
+
 // Membuat token CSRF jika belum tersedia
 if (empty($_SESSION['csrf_token'])) {
     $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
@@ -27,16 +35,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['hapus_ulasan'])) {
     $id = filter_input(INPUT_POST, 'id', FILTER_VALIDATE_INT);
 
     if ($id) {
-        $stmt = $pdo->prepare("DELETE FROM ulasan_materi WHERE id = ?");
-        $stmt->execute([$id]);
+        // Menghapus ulasan hanya jika materi tersebut berasal dari prodi Admin
+        $stmt = $pdo->prepare("
+            DELETE u
+            FROM ulasan_materi u
+            JOIN materi m ON u.materi_id = m.id
+            JOIN mata_kuliah mk ON m.mata_kuliah_id = mk.id
+            WHERE u.id = ?
+              AND mk.prodi_id = ?
+        ");
+        $stmt->execute([$id, $prodiId]);
     }
 
+//mengarahkan kmbli ke ulasan.php
     header('Location: ulasan.php');
     exit;
 }
 
-// Mengambil seluruh data ulasan
-$stmt = $pdo->query("
+// Mengambil seluruh data ulasan sesuai program studi Admin
+$stmt = $pdo->prepare("
     SELECT
         u.id,
         u.rating,
@@ -47,9 +64,12 @@ $stmt = $pdo->query("
     FROM ulasan_materi u
     JOIN mahasiswa mh ON u.mahasiswa_id = mh.id
     JOIN materi m ON u.materi_id = m.id
+    JOIN mata_kuliah mk ON m.mata_kuliah_id = mk.id
+    WHERE mk.prodi_id = ?
     ORDER BY u.dibuat_pada DESC
 ");
 
+$stmt->execute([$prodiId]);
 $ulasan = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 $pageTitle = 'Kelola Ulasan Mahasiswa';
@@ -73,7 +93,7 @@ require_once __DIR__ . '/../includes/header.php';
                 <?= e($_SESSION['user']['nama']); ?>
             </div>
         </div>
-
+<!--daftar ulasan mhs-->
         <section class="content-card">
 
             <div class="section-header">
@@ -117,11 +137,11 @@ require_once __DIR__ . '/../includes/header.php';
                                     <td>
                                         <?= e($item['judul_materi']); ?>
                                     </td>
-
+                        <!--menmpilkan skor rating materi dlm skala per 5-->
                                     <td>
                                         <?= (int) $item['rating']; ?>/5
                                     </td>
-
+                        <!--mnmpilkn komntr jika ada-->
                                     <td>
                                         <?= $item['komentar'] !== null && trim($item['komentar']) !== ''
                                             ? e($item['komentar'])
@@ -131,7 +151,7 @@ require_once __DIR__ . '/../includes/header.php';
                                     <td>
                                         <?= e(formatWaktu($item['dibuat_pada'])); ?>
                                     </td>
-
+                        <!--form hpus ulasan berdasarkan id-->
                                     <td>
                                         <form method="POST" action="ulasan.php">
                                             <input
